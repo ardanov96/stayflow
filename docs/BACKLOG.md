@@ -628,9 +628,15 @@ Deps: P1-06 · Size: M · Status: todo
 - Acceptance: encrypted fields verified at rest; search by name/email/phone; audit entries on view of identity documents.
 
 ### P2-08 Check-in and check-out
-Deps: P2-05, P2-09 · Size: M · Status: todo
+Deps: P2-05, P2-09 · Size: M · Status: in-progress
 - Flows with early/late rules, outstanding balance warning, room status updates.
 - Acceptance: cannot check out with unresolved balance without manager override (audited).
+  - **Plan (2026-10-29)**:
+    - **The check-in** moves the reservation to `checked_in`, makes the physical room occupied, opens the ledger of the stay and posts the room charge of every night, on the business date of that night.
+    - **The check-out** refuses a guest who still owes money — unless a **manager** overrides it, and the override is **audited** (who, and how much was left open).
+    - **The early and the late rules** use the **clock of the property**, never the clock of the server: the staff of a hotel in Bali must not be told that a guest who arrived at 23:00 UTC arrived early.
+    - **The module boundary**: the Reservations module must not import the Folio module (`docs/ARCHITECTURE.md` §3 — the dependency runs from the Folio to the Reservations, never the other way round). The need is declared as a contract **of the Reservations module** (`StayLedger`) and the Folio module implements it.
+    - **The room status**: the cleanliness of a room is the housekeeping's business (`P2-12`). The check-in only says the room is **occupied**; the check-out says it is **vacant** and **dirty**.
 
 ### P2-09 Folio ledger
 Deps: P1-05, P2-01 · Size: L · Status: done · Gate: M2

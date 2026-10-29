@@ -44,6 +44,17 @@ final class PropertyClock
     }
 
     /**
+     * The time of day of the property, right now.
+     *
+     * It is the time the **guest** lives in: the desk of a hotel in Bali
+     * opens at 14:00 in Bali, whatever the clock of the server says.
+     */
+    public function localTime(string $timezone, ?DateTimeInterface $now = null): LocalTime
+    {
+        return LocalTime::fromString($this->now($timezone, $now)->format('H:i'));
+    }
+
+    /**
      * The business date of the property: the operating day the hotel is
      * in right now.
      *

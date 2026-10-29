@@ -401,6 +401,7 @@ erDiagram
         datetime created_at
         datetime updated_at
         datetime deleted_at
+        string occupancy_state
     }
     sessions {
         string id PK

@@ -9,6 +9,8 @@ use App\Modules\Catalog\Contracts\DTOs\PropertyDTO;
 use App\Modules\Catalog\Contracts\DTOs\RoomTypeDTO;
 use App\Modules\Catalog\Contracts\DTOs\RoomUnitDTO;
 use App\Modules\Catalog\Contracts\DTOs\TaxRuleDTO;
+use App\Modules\Catalog\Domain\Room\OccupancyState;
+use App\Modules\Catalog\Domain\Room\RoomUnitStatus;
 use App\Modules\Catalog\Infrastructure\Models\Property;
 use App\Modules\Catalog\Infrastructure\Models\RoomType;
 use App\Modules\Catalog\Infrastructure\Models\RoomUnit;
@@ -128,6 +130,24 @@ class EloquentCatalogService implements CatalogService
         }
 
         return $roomType->roomUnits()->where('is_active', true)->count();
+    }
+
+    public function updateRoomState(
+        int $roomUnitId,
+        ?RoomUnitStatus $status = null,
+        ?OccupancyState $occupancy = null,
+    ): void {
+        $values = ['updated_at' => now()];
+
+        if ($status !== null) {
+            $values['status'] = $status->value;
+        }
+
+        if ($occupancy !== null) {
+            $values['occupancy_state'] = $occupancy->value;
+        }
+
+        RoomUnit::query()->where('id', $roomUnitId)->update($values);
     }
 
     /**

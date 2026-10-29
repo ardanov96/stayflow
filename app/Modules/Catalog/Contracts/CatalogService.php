@@ -8,6 +8,8 @@ use App\Modules\Catalog\Contracts\DTOs\PropertyDTO;
 use App\Modules\Catalog\Contracts\DTOs\RoomTypeDTO;
 use App\Modules\Catalog\Contracts\DTOs\RoomUnitDTO;
 use App\Modules\Catalog\Contracts\DTOs\TaxRuleDTO;
+use App\Modules\Catalog\Domain\Room\OccupancyState;
+use App\Modules\Catalog\Domain\Room\RoomUnitStatus;
 
 /**
  * Public contract interface for the Catalog module.
@@ -42,4 +44,16 @@ interface CatalogService
      * @return list<RoomUnitDTO>
      */
     public function getRoomUnitsForType(int $roomTypeId): array;
+
+    /**
+     * Update the state of a physical room.
+     *
+     * The cleanliness and the occupancy are two different things, so
+     * either of them may change alone.
+     */
+    public function updateRoomState(
+        int $roomUnitId,
+        ?RoomUnitStatus $status = null,
+        ?OccupancyState $occupancy = null,
+    ): void;
 }

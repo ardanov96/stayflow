@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Infrastructure\Models;
 
 use App\Modules\Catalog\Domain\Room\BedConfig;
+use App\Modules\Catalog\Domain\Room\OccupancyState;
 use App\Modules\Catalog\Domain\Room\RoomUnitStatus;
 use App\Modules\Platform\Infrastructure\Concerns\BelongsToTenant;
 use Database\Factories\RoomUnitFactory;
@@ -56,6 +57,7 @@ class RoomUnit extends Model
         return [
             'bed_config' => BedConfig::class,
             'status' => RoomUnitStatus::class,
+            'occupancy_state' => OccupancyState::class,
             'is_active' => 'boolean',
         ];
     }

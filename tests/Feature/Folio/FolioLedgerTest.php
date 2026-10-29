@@ -40,6 +40,11 @@ beforeEach(function (): void {
     );
 
     $this->folio = app(FolioService::class);
+
+    $this->context->swap(
+        TenantContext::forOrganizationAndProperty($this->org->id, $this->property->id),
+        fn () => $this->folio->openForReservation($this->property->id, $this->reservation->id, 'IDR'),
+    );
 });
 
 it('keeps the balance equal to the sum of the entries', function (): void {

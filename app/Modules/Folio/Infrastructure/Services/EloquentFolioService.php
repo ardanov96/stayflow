@@ -7,10 +7,10 @@ namespace App\Modules\Folio\Infrastructure\Services;
 use App\Modules\Folio\Contracts\DTOs\FolioDTO;
 use App\Modules\Folio\Contracts\FolioRepository;
 use App\Modules\Folio\Contracts\FolioService;
+use App\Modules\Folio\Domain\Exceptions\FolioNotFoundException;
 use App\Modules\Folio\Domain\Folio;
 use App\Modules\Folio\Domain\FolioEntry;
 use App\Modules\Platform\Contracts\OrganizationContext;
-use App\Modules\Reservations\Contracts\ReservationService;
 use App\Support\Money\Money;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -20,19 +20,27 @@ use InvalidArgumentException;
  *
  * Every posting happens in one transaction: the entry, the balance of the
  * folio and the payment are written together, or nothing is.
+ *
+ * The Folio module knows nothing about the reservations: the property and
+ * the currency of a folio come from the caller, so the two modules do not
+ * depend on each other.
  */
 final readonly class EloquentFolioService implements FolioService
 {
     public function __construct(
         private FolioRepository $folios,
-        private ReservationService $reservations,
         private OrganizationContext $organizationContext,
     ) {}
 
-    public function openForReservation(int $reservationId): FolioDTO
+    public function openForReservation(int $propertyId, int $reservationId, string $currency = 'IDR'): FolioDTO
     {
-        return DB::transaction(function () use ($reservationId): FolioDTO {
-            $folio = $this->folioOf($reservationId);
+        return DB::transaction(function () use ($propertyId, $reservationId, $currency): FolioDTO {
+            $folio = $this->folios->open(
+                organizationId: $this->organizationId(),
+                propertyId: $propertyId,
+                reservationId: $reservationId,
+                currency: $currency,
+            );
 
             $this->folios->save($folio);
 
@@ -200,15 +208,7 @@ final readonly class EloquentFolioService implements FolioService
         $entries = [];
 
         foreach ($this->folioOf($reservationId)->entries() as $entry) {
-            $entries[] = [
-                'id' => $entry->id,
-                'type' => $entry->type->value,
-                'amount_minor' => $entry->amount->amountMinor,
-                'currency' => $entry->amount->getCurrency()->getCurrencyCode(),
-                'business_date' => $entry->businessDate,
-                'reversal_of_id' => $entry->reversalOfId,
-                'source' => $entry->source,
-            ];
+            $entries[] = $this->entryToArray($entry);
         }
 
         return $entries;
@@ -228,13 +228,7 @@ final readonly class EloquentFolioService implements FolioService
 
     public function closeBusinessDate(int $propertyId, string $date): void
     {
-        $organizationId = $this->organizationContext->current()?->organizationId;
-
-        if ($organizationId === null) {
-            throw new InvalidArgumentException('A tenant context is required to close a business date.');
-        }
-
-        $this->folios->closeBusinessDate($organizationId, $propertyId, $date);
+        $this->folios->closeBusinessDate($this->organizationId(), $propertyId, $date);
     }
 
     /**
@@ -256,22 +250,17 @@ final readonly class EloquentFolioService implements FolioService
     }
 
     /**
-     * The folio of a reservation, opened when it does not exist yet.
+     * The folio of a reservation. It has to be opened first.
      */
     private function folioOf(int $reservationId): Folio
     {
-        $reservation = $this->reservations->find($reservationId);
+        $folio = $this->folios->findForReservation($this->organizationId(), $reservationId);
 
-        if ($reservation === null) {
-            throw new InvalidArgumentException("The reservation {$reservationId} does not exist.");
+        if ($folio === null) {
+            throw FolioNotFoundException::forReservation($reservationId);
         }
 
-        return $this->folios->open(
-            organizationId: $reservation->organizationId,
-            propertyId: $reservation->propertyId,
-            reservationId: $reservationId,
-            currency: $reservation->currency,
-        );
+        return $folio;
     }
 
     private function persist(Folio $folio, FolioEntry $entry): void
@@ -283,20 +272,41 @@ final readonly class EloquentFolioService implements FolioService
         $folio->assignEntryId(count($folio->entries()) - 1, $persisted->id);
     }
 
+    private function organizationId(): int
+    {
+        $organizationId = $this->organizationContext->current()?->organizationId;
+
+        if ($organizationId === null) {
+            throw new InvalidArgumentException(
+                'A tenant context is required to work with the folio of an organization.'
+            );
+        }
+
+        return $organizationId;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function entryToArray(FolioEntry $entry): array
+    {
+        return [
+            'id' => $entry->id,
+            'type' => $entry->type->value,
+            'amount_minor' => $entry->amount->amountMinor,
+            'currency' => $entry->amount->getCurrency()->getCurrencyCode(),
+            'business_date' => $entry->businessDate,
+            'reversal_of_id' => $entry->reversalOfId,
+            'source' => $entry->source,
+        ];
+    }
+
     private function toDto(Folio $folio): FolioDTO
     {
         $entries = [];
 
         foreach ($folio->entries() as $entry) {
-            $entries[] = [
-                'id' => $entry->id,
-                'type' => $entry->type->value,
-                'amount_minor' => $entry->amount->amountMinor,
-                'currency' => $entry->amount->getCurrency()->getCurrencyCode(),
-                'business_date' => $entry->businessDate,
-                'reversal_of_id' => $entry->reversalOfId,
-                'source' => $entry->source,
-            ];
+            $entries[] = $this->entryToArray($entry);
         }
 
         return new FolioDTO(
@@ -305,7 +315,7 @@ final readonly class EloquentFolioService implements FolioService
             propertyId: $folio->propertyId,
             reservationId: $folio->reservationId,
             status: $folio->status()->value,
-            currency: $folio->currency,
+            currency: $folio->currency(),
             balanceMinor: $folio->balance()->amountMinor,
             entries: $entries,
         );

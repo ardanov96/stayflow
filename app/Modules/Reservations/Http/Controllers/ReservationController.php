@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace App\Modules\Reservations\Http\Controllers;
 
 use App\Modules\Reservations\Contracts\ReservationService;
+use App\Modules\Reservations\Domain\Exceptions\InvalidReservationTransition;
+use App\Modules\Reservations\Domain\Exceptions\RoomNotAssignedException;
+use App\Modules\Reservations\Domain\Exceptions\UnresolvedBalanceException;
 use App\Modules\Reservations\Http\Requests\AssignRoomUnitRequest;
+use App\Modules\Reservations\Http\Requests\CheckOutReservationRequest;
 use App\Modules\Reservations\Http\Requests\CreateReservationRequest;
 use App\Modules\Reservations\Http\Requests\ModifyReservationRequest;
 use App\Modules\Reservations\Http\Requests\MoveRoomUnitRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use RuntimeException;
 
 /**
  * The reservations of the PMS.
@@ -69,6 +74,56 @@ final class ReservationController
         );
 
         return response()->json($modification->toArray());
+    }
+
+    /**
+     * The guest arrives.
+     */
+    public function checkIn(Request $request, int $id): JsonResponse
+    {
+        try {
+            $flow = $this->reservations->checkIn(
+                reservationId: $id,
+                userId: Auth::id() !== null ? (int) Auth::id() : null,
+            );
+        } catch (RoomNotAssignedException|InvalidReservationTransition $reason) {
+            return $this->refusal($reason);
+        }
+
+        return response()->json($flow->toArray());
+    }
+
+    /**
+     * The guest leaves.
+     */
+    public function checkOut(CheckOutReservationRequest $request, int $id): JsonResponse
+    {
+        try {
+            $flow = $this->reservations->checkOut(
+                reservationId: $id,
+                override: $request->boolean('override'),
+                overrideBy: Auth::user(),
+                userId: Auth::id() !== null ? (int) Auth::id() : null,
+            );
+        } catch (UnresolvedBalanceException|RoomNotAssignedException|InvalidReservationTransition $reason) {
+            return $this->refusal($reason);
+        }
+
+        return response()->json($flow->toArray());
+    }
+
+    /**
+     * A rule of the domain refused the action.
+     *
+     * The staff is told what happened: a guest who still owes money is
+     * a refused check-out, not a broken server.
+     */
+    private function refusal(RuntimeException $reason): JsonResponse
+    {
+        return response()->json([
+            'message' => $reason->getMessage(),
+            'error' => 'refused',
+        ], 422);
     }
 
     /**

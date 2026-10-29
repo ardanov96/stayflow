@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Reservations\Contracts;
 
+use App\Models\User;
 use App\Modules\Catalog\Contracts\DTOs\RoomUnitDTO;
 use App\Modules\Reservations\Contracts\DTOs\ReservationDTO;
 use App\Modules\Reservations\Contracts\DTOs\ReservationModificationDTO;
+use App\Modules\Reservations\Contracts\DTOs\StayFlowDTO;
+use DateTimeImmutable;
 
 /**
  * The reservations of the PMS, as the other modules see them.
@@ -107,4 +110,27 @@ interface ReservationService
      * @return list<RoomUnitDTO>
      */
     public function suggestRoomUnits(int $reservationId, int $roomTypeId): array;
+
+    /**
+     * The guest arrives.
+     */
+    public function checkIn(
+        int $reservationId,
+        ?int $userId = null,
+        ?DateTimeImmutable $at = null,
+    ): StayFlowDTO;
+
+    /**
+     * The guest leaves.
+     *
+     * The guest may only leave when the folio is settled. A manager may
+     * override it, and the override is audited.
+     */
+    public function checkOut(
+        int $reservationId,
+        bool $override = false,
+        ?User $overrideBy = null,
+        ?int $userId = null,
+        ?DateTimeImmutable $at = null,
+    ): StayFlowDTO;
 }

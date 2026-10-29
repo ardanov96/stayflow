@@ -37,4 +37,20 @@ final class InvalidReservationTransition extends RuntimeException
             $status->value,
         ));
     }
+
+    /**
+     * A modification of a stay that has already begun.
+     *
+     * The room charges of the nights of the stay are already on the
+     * ledger of the stay, and the ledger is not adjusted yet.
+     */
+    public static function stayInProgress(ReservationStatus $status): self
+    {
+        return new self(sprintf(
+            'A reservation in state "%s" cannot be modified: the room charges of its '
+            .'nights are already on the ledger of the stay, and the ledger is not '
+            .'adjusted yet.',
+            $status->value,
+        ));
+    }
 }

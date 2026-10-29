@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace App\Modules\Reservations\Infrastructure\Services;
 
+use App\Models\User;
 use App\Modules\Catalog\Contracts\DTOs\RoomUnitDTO;
 use App\Modules\Platform\Contracts\OrganizationContext;
 use App\Modules\Reservations\Application\Actions\AssignRoomUnitAction;
+use App\Modules\Reservations\Application\Actions\CheckInReservationAction;
+use App\Modules\Reservations\Application\Actions\CheckOutReservationAction;
 use App\Modules\Reservations\Application\Actions\CreateReservationAction;
 use App\Modules\Reservations\Application\Actions\ModifyReservationAction;
 use App\Modules\Reservations\Application\Actions\SuggestRoomUnitsAction;
 use App\Modules\Reservations\Contracts\DTOs\ReservationDTO;
 use App\Modules\Reservations\Contracts\DTOs\ReservationModificationDTO;
+use App\Modules\Reservations\Contracts\DTOs\StayFlowDTO;
 use App\Modules\Reservations\Contracts\ReservationRepository;
 use App\Modules\Reservations\Contracts\ReservationService;
+use DateTimeImmutable;
 use InvalidArgumentException;
 
 final class EloquentReservationService implements ReservationService
@@ -22,6 +27,8 @@ final class EloquentReservationService implements ReservationService
         private CreateReservationAction $createReservation,
         private ModifyReservationAction $modifyReservation,
         private AssignRoomUnitAction $assignRoomUnitAction,
+        private CheckInReservationAction $checkInAction,
+        private CheckOutReservationAction $checkOutAction,
         private SuggestRoomUnitsAction $suggestRoomUnitsAction,
         private ReservationRepository $reservationRepository,
         private OrganizationContext $organizationContext,
@@ -38,6 +45,40 @@ final class EloquentReservationService implements ReservationService
         }
 
         return $this->reservationRepository->find($organizationId, $reservationId);
+    }
+
+    public function checkIn(
+        int $reservationId,
+        ?int $userId = null,
+        ?DateTimeImmutable $at = null,
+    ): StayFlowDTO {
+        return $this->withOrganization(
+            fn (int $organizationId): StayFlowDTO => $this->checkInAction->execute(
+                organizationId: $organizationId,
+                reservationId: $reservationId,
+                at: $at,
+                actorId: $userId,
+            ),
+        );
+    }
+
+    public function checkOut(
+        int $reservationId,
+        bool $override = false,
+        ?User $overrideBy = null,
+        ?int $userId = null,
+        ?DateTimeImmutable $at = null,
+    ): StayFlowDTO {
+        return $this->withOrganization(
+            fn (int $organizationId): StayFlowDTO => $this->checkOutAction->execute(
+                organizationId: $organizationId,
+                reservationId: $reservationId,
+                override: $override,
+                overrideBy: $overrideBy,
+                at: $at,
+                actorId: $userId,
+            ),
+        );
     }
 
     public function assignRoomUnit(

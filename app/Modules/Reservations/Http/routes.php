@@ -14,6 +14,15 @@ Route::prefix('api/reservations')->middleware(['web', 'auth'])->group(function (
         ->middleware('permission:reservations.update')
         ->name('reservations.update');
 
+    // The guest arrives and leaves.
+    Route::post('/{id}/check-in', [ReservationController::class, 'checkIn'])
+        ->middleware('permission:reservations.check_in')
+        ->name('reservations.check-in');
+
+    Route::post('/{id}/check-out', [ReservationController::class, 'checkOut'])
+        ->middleware('permission:reservations.check_out')
+        ->name('reservations.check-out');
+
     // The physical room of a reservation.
     Route::post('/{id}/room-units', [ReservationController::class, 'assignRoomUnit'])
         ->middleware('permission:reservations.update')

@@ -241,6 +241,15 @@ final class Reservation
     }
 
     /**
+     * The currency of the reservation. The folio of the reservation is
+     * in it too.
+     */
+    public function currency(): string
+    {
+        return $this->currency;
+    }
+
+    /**
      * The number of the change: it is what the callers use to make sure
      * they do not write over a change they did not read.
      */
@@ -406,9 +415,7 @@ final class Reservation
             return;
         }
 
-        if ($this->status->isTerminal()) {
-            throw InvalidReservationTransition::notModifiable($this->status);
-        }
+        $this->assertCanBeModified();
 
         $this->version++;
 
@@ -419,6 +426,26 @@ final class Reservation
             changes: $changes,
             version: $this->version,
         ));
+    }
+
+    /**
+     * Whether the stay can still be modified.
+     *
+     * A final reservation never changes. A stay that has **begun**
+     * cannot change either: the room charges of its nights are already
+     * on the ledger of the stay, and the ledger is not adjusted yet.
+     * Refusing is better than a folio that says something else than the
+     * stay.
+     */
+    public function assertCanBeModified(): void
+    {
+        if ($this->status->isTerminal()) {
+            throw InvalidReservationTransition::notModifiable($this->status);
+        }
+
+        if ($this->status === ReservationStatus::CheckedIn) {
+            throw InvalidReservationTransition::stayInProgress($this->status);
+        }
     }
 
     /**

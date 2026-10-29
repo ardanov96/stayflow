@@ -64,6 +64,11 @@ final readonly class ModifyReservationAction
 
         $reservation = $this->toAggregate($stored);
 
+        // A stay that cannot be modified is refused before the quote:
+        // the staff must hear why it cannot be modified, not that the
+        // room is not available.
+        $reservation->assertCanBeModified();
+
         $oldRooms = $reservation->rooms();
         $oldRoomTypeId = $oldRooms[0]->roomTypeId ?? 0;
         $oldRatePlanId = $oldRooms[0]->ratePlanId ?? null;

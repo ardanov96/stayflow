@@ -370,9 +370,9 @@ final class Reservation
     /**
      * The guest did not arrive.
      */
-    public function markNoShow(): void
+    public function markNoShow(?string $reason = null): void
     {
-        $this->transitionTo(ReservationStatus::NoShow, null, 'marked as no show');
+        $this->transitionTo(ReservationStatus::NoShow, $reason, 'marked as no show');
     }
 
     /**

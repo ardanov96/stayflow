@@ -92,4 +92,15 @@ interface ReservationRepository
         array $payload = [],
         ?int $actorId = null,
     ): void;
+
+    /**
+     * The payload of the most recent trail event of a given type, if any.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function latestEventPayload(
+        int $organizationId,
+        int $reservationId,
+        string $type,
+    ): ?array;
 }

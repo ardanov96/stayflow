@@ -240,6 +240,30 @@ final class EloquentReservationRepository implements ReservationRepository
         ]);
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function latestEventPayload(
+        int $organizationId,
+        int $reservationId,
+        string $type,
+    ): ?array {
+        $raw = DB::table('reservation_events')
+            ->where('organization_id', $organizationId)
+            ->where('reservation_id', $reservationId)
+            ->where('type', $type)
+            ->orderByDesc('id')
+            ->value('payload');
+
+        if (! is_string($raw) || $raw === '') {
+            return null;
+        }
+
+        $decoded = json_decode($raw, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
     private function toDto(ReservationModel $model): ReservationDTO
     {
         /** @var list<array{id: int, room_type_id: int, rate_plan_id: int|null, room_unit_id: int|null, nights: list<array{date: string, price_minor: int}>, total_minor: int}> $rooms */

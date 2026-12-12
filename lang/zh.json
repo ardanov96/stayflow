@@ -128,6 +128,15 @@
         "recovery_code_used_body": "您的双因素恢复代码之一刚刚用于登录。您还剩 :count 个代码。",
         "recovery_code_used_action": "如果这不是您本人的操作，请立即更改密码并检查登录您账户的设备。",
         "greeting": "您好 :name，",
-        "signature": "— Stayflow 团队"
+        "signature": "— Stayflow 团队",
+        "reservation_cancelled_subject": "预订 :code 已取消",
+        "reservation_cancelled_body": "您在 :property 的预订 :code（:arrival 至 :departure）已取消。",
+        "reservation_cancelled_fee": "根据预订政策，需收取 :fee 的取消费用。",
+        "reservation_cancelled_free": "此预订不收取取消费用。",
+        "reservation_cancelled_reason": "原因：:reason",
+        "reservation_no_show_subject": "预订 :code 已标记为未到店",
+        "reservation_no_show_body": "您在 :property 的预订 :code（:arrival 至 :departure）已标记为未到店。",
+        "reservation_no_show_fee": "根据预订政策，需收取 :fee 的未到店费用。",
+        "reservation_no_show_free": "此预订不收取未到店费用。"
     }
 }

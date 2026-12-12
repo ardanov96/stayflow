@@ -6,11 +6,14 @@ namespace App\Modules\Reservations\Http\Controllers;
 
 use App\Modules\Reservations\Contracts\ReservationService;
 use App\Modules\Reservations\Domain\Exceptions\InvalidReservationTransition;
+use App\Modules\Reservations\Domain\Exceptions\ReservationNotFoundException;
 use App\Modules\Reservations\Domain\Exceptions\RoomNotAssignedException;
 use App\Modules\Reservations\Domain\Exceptions\UnresolvedBalanceException;
 use App\Modules\Reservations\Http\Requests\AssignRoomUnitRequest;
+use App\Modules\Reservations\Http\Requests\CancelReservationRequest;
 use App\Modules\Reservations\Http\Requests\CheckOutReservationRequest;
 use App\Modules\Reservations\Http\Requests\CreateReservationRequest;
+use App\Modules\Reservations\Http\Requests\MarkNoShowRequest;
 use App\Modules\Reservations\Http\Requests\ModifyReservationRequest;
 use App\Modules\Reservations\Http\Requests\MoveRoomUnitRequest;
 use Illuminate\Http\JsonResponse;
@@ -110,6 +113,62 @@ final class ReservationController
         }
 
         return response()->json($flow->toArray());
+    }
+
+    /**
+     * Cancel a reservation.
+     */
+    public function cancel(CancelReservationRequest $request, int $id): JsonResponse
+    {
+        /** @var array<string, mixed> $validated */
+        $validated = $request->validated();
+
+        try {
+            $outcome = $this->reservations->cancel(
+                reservationId: $id,
+                reason: isset($validated['reason']) ? (string) $validated['reason'] : null,
+                notifyEmail: isset($validated['notify_email']) ? (string) $validated['notify_email'] : null,
+                notifyLocale: isset($validated['notify_locale']) ? (string) $validated['notify_locale'] : 'en',
+                userId: Auth::id() !== null ? (int) Auth::id() : null,
+            );
+        } catch (ReservationNotFoundException $reason) {
+            return response()->json([
+                'message' => $reason->getMessage(),
+                'error' => 'not_found',
+            ], 404);
+        } catch (InvalidReservationTransition $reason) {
+            return $this->refusal($reason);
+        }
+
+        return response()->json($outcome->toArray());
+    }
+
+    /**
+     * Mark a confirmed reservation as no-show.
+     */
+    public function noShow(MarkNoShowRequest $request, int $id): JsonResponse
+    {
+        /** @var array<string, mixed> $validated */
+        $validated = $request->validated();
+
+        try {
+            $outcome = $this->reservations->markNoShow(
+                reservationId: $id,
+                reason: isset($validated['reason']) ? (string) $validated['reason'] : null,
+                notifyEmail: isset($validated['notify_email']) ? (string) $validated['notify_email'] : null,
+                notifyLocale: isset($validated['notify_locale']) ? (string) $validated['notify_locale'] : 'en',
+                userId: Auth::id() !== null ? (int) Auth::id() : null,
+            );
+        } catch (ReservationNotFoundException $reason) {
+            return response()->json([
+                'message' => $reason->getMessage(),
+                'error' => 'not_found',
+            ], 404);
+        } catch (InvalidReservationTransition $reason) {
+            return $this->refusal($reason);
+        }
+
+        return response()->json($outcome->toArray());
     }
 
     /**

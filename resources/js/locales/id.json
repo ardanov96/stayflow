@@ -128,6 +128,15 @@
         "recovery_code_used_body": "Salah satu kode pemulihan dua faktor Anda baru saja dipakai untuk masuk. Anda memiliki :count kode tersisa.",
         "recovery_code_used_action": "Jika ini bukan Anda, segera ubah kata sandi dan tinjau perangkat yang masuk ke akun Anda.",
         "greeting": "Halo :name,",
-        "signature": "— Tim Stayflow"
+        "signature": "— Tim Stayflow",
+        "reservation_cancelled_subject": "Reservasi :code telah dibatalkan",
+        "reservation_cancelled_body": "Reservasi Anda :code di :property (:arrival hingga :departure) telah dibatalkan.",
+        "reservation_cancelled_fee": "Biaya pembatalan sebesar :fee berlaku sesuai kebijakan pemesanan.",
+        "reservation_cancelled_free": "Tidak ada biaya pembatalan untuk pemesanan ini.",
+        "reservation_cancelled_reason": "Alasan: :reason",
+        "reservation_no_show_subject": "Reservasi :code ditandai tidak hadir (no-show)",
+        "reservation_no_show_body": "Reservasi Anda :code di :property (:arrival hingga :departure) telah ditandai sebagai tidak hadir (no-show).",
+        "reservation_no_show_fee": "Biaya ketidakhadiran sebesar :fee berlaku sesuai kebijakan pemesanan.",
+        "reservation_no_show_free": "Tidak ada biaya ketidakhadiran untuk pemesanan ini."
     }
 }

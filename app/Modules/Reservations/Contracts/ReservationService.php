@@ -6,6 +6,7 @@ namespace App\Modules\Reservations\Contracts;
 
 use App\Models\User;
 use App\Modules\Catalog\Contracts\DTOs\RoomUnitDTO;
+use App\Modules\Reservations\Contracts\DTOs\CancellationOutcomeDTO;
 use App\Modules\Reservations\Contracts\DTOs\ReservationDTO;
 use App\Modules\Reservations\Contracts\DTOs\ReservationModificationDTO;
 use App\Modules\Reservations\Contracts\DTOs\StayFlowDTO;
@@ -133,4 +134,34 @@ interface ReservationService
         ?int $userId = null,
         ?DateTimeImmutable $at = null,
     ): StayFlowDTO;
+
+    /**
+     * Cancel a reservation.
+     *
+     * Idempotent: calling cancel on an already-cancelled reservation returns
+     * the recorded outcome without touching inventory, folio, or mail again.
+     */
+    public function cancel(
+        int $reservationId,
+        ?string $reason = null,
+        ?DateTimeImmutable $at = null,
+        ?string $notifyEmail = null,
+        string $notifyLocale = 'en',
+        ?int $userId = null,
+    ): CancellationOutcomeDTO;
+
+    /**
+     * Mark a confirmed reservation as no-show.
+     *
+     * Idempotent: calling markNoShow on an already no-show reservation returns
+     * the recorded outcome without touching inventory, folio, or mail again.
+     */
+    public function markNoShow(
+        int $reservationId,
+        ?string $reason = null,
+        ?DateTimeImmutable $at = null,
+        ?string $notifyEmail = null,
+        string $notifyLocale = 'en',
+        ?int $userId = null,
+    ): CancellationOutcomeDTO;
 }

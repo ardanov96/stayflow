@@ -23,6 +23,15 @@ Route::prefix('api/reservations')->middleware(['web', 'auth'])->group(function (
         ->middleware('permission:reservations.check_out')
         ->name('reservations.check-out');
 
+    // Cancellation and no-show.
+    Route::post('/{id}/cancel', [ReservationController::class, 'cancel'])
+        ->middleware(['permission:reservations.cancel', 'throttle:60,1'])
+        ->name('reservations.cancel');
+
+    Route::post('/{id}/no-show', [ReservationController::class, 'noShow'])
+        ->middleware(['permission:reservations.cancel', 'throttle:60,1'])
+        ->name('reservations.no-show');
+
     // The physical room of a reservation.
     Route::post('/{id}/room-units', [ReservationController::class, 'assignRoomUnit'])
         ->middleware('permission:reservations.update')

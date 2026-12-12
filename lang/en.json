@@ -128,6 +128,15 @@
         "recovery_code_used_body": "One of your two-factor recovery codes was just used to sign in. You have :count codes left.",
         "recovery_code_used_action": "If this was not you, change your password immediately and review the devices signed in to your account.",
         "greeting": "Hi :name,",
-        "signature": "— The Stayflow team"
+        "signature": "— The Stayflow team",
+        "reservation_cancelled_subject": "Reservation :code has been cancelled",
+        "reservation_cancelled_body": "Your reservation :code at :property (:arrival to :departure) has been cancelled.",
+        "reservation_cancelled_fee": "A cancellation fee of :fee applies under the booking policy.",
+        "reservation_cancelled_free": "No cancellation fee applies to this booking.",
+        "reservation_cancelled_reason": "Reason: :reason",
+        "reservation_no_show_subject": "Reservation :code marked as no-show",
+        "reservation_no_show_body": "Your reservation :code at :property (:arrival to :departure) has been marked as a no-show.",
+        "reservation_no_show_fee": "A no-show fee of :fee applies under the booking policy.",
+        "reservation_no_show_free": "No no-show fee applies to this booking."
     }
 }

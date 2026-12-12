@@ -8,11 +8,14 @@ use App\Models\User;
 use App\Modules\Catalog\Contracts\DTOs\RoomUnitDTO;
 use App\Modules\Platform\Contracts\OrganizationContext;
 use App\Modules\Reservations\Application\Actions\AssignRoomUnitAction;
+use App\Modules\Reservations\Application\Actions\CancelReservationAction;
 use App\Modules\Reservations\Application\Actions\CheckInReservationAction;
 use App\Modules\Reservations\Application\Actions\CheckOutReservationAction;
 use App\Modules\Reservations\Application\Actions\CreateReservationAction;
+use App\Modules\Reservations\Application\Actions\MarkNoShowAction;
 use App\Modules\Reservations\Application\Actions\ModifyReservationAction;
 use App\Modules\Reservations\Application\Actions\SuggestRoomUnitsAction;
+use App\Modules\Reservations\Contracts\DTOs\CancellationOutcomeDTO;
 use App\Modules\Reservations\Contracts\DTOs\ReservationDTO;
 use App\Modules\Reservations\Contracts\DTOs\ReservationModificationDTO;
 use App\Modules\Reservations\Contracts\DTOs\StayFlowDTO;
@@ -29,6 +32,8 @@ final class EloquentReservationService implements ReservationService
         private AssignRoomUnitAction $assignRoomUnitAction,
         private CheckInReservationAction $checkInAction,
         private CheckOutReservationAction $checkOutAction,
+        private CancelReservationAction $cancelAction,
+        private MarkNoShowAction $noShowAction,
         private SuggestRoomUnitsAction $suggestRoomUnitsAction,
         private ReservationRepository $reservationRepository,
         private OrganizationContext $organizationContext,
@@ -76,6 +81,48 @@ final class EloquentReservationService implements ReservationService
                 override: $override,
                 overrideBy: $overrideBy,
                 at: $at,
+                actorId: $userId,
+            ),
+        );
+    }
+
+    public function cancel(
+        int $reservationId,
+        ?string $reason = null,
+        ?DateTimeImmutable $at = null,
+        ?string $notifyEmail = null,
+        string $notifyLocale = 'en',
+        ?int $userId = null,
+    ): CancellationOutcomeDTO {
+        return $this->withOrganization(
+            fn (int $organizationId): CancellationOutcomeDTO => $this->cancelAction->execute(
+                organizationId: $organizationId,
+                reservationId: $reservationId,
+                reason: $reason,
+                at: $at,
+                notifyEmail: $notifyEmail,
+                notifyLocale: $notifyLocale,
+                actorId: $userId,
+            ),
+        );
+    }
+
+    public function markNoShow(
+        int $reservationId,
+        ?string $reason = null,
+        ?DateTimeImmutable $at = null,
+        ?string $notifyEmail = null,
+        string $notifyLocale = 'en',
+        ?int $userId = null,
+    ): CancellationOutcomeDTO {
+        return $this->withOrganization(
+            fn (int $organizationId): CancellationOutcomeDTO => $this->noShowAction->execute(
+                organizationId: $organizationId,
+                reservationId: $reservationId,
+                reason: $reason,
+                at: $at,
+                notifyEmail: $notifyEmail,
+                notifyLocale: $notifyLocale,
                 actorId: $userId,
             ),
         );

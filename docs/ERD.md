@@ -101,6 +101,35 @@ erDiagram
         datetime created_at
         datetime updated_at
     }
+    guest_identity_documents {
+        int id PK
+        ref organization_id FK
+        ref guest_id FK
+        string type
+        text number
+        string country
+        date expiry
+        datetime created_at
+        datetime updated_at
+    }
+    guests {
+        int id PK
+        ref organization_id FK
+        string first_name
+        string last_name
+        string email
+        string email_normalized
+        string phone
+        string phone_e164
+        string country
+        string language
+        text notes
+        ref merged_into_id FK
+        datetime merged_at
+        datetime created_at
+        datetime updated_at
+        datetime deleted_at
+    }
     inventory_blocks {
         int id PK
         ref organization_id FK
@@ -496,6 +525,10 @@ erDiagram
     reservations ||--o{ folios : "reservation_id"
     properties ||--o{ folios : "property_id"
     organizations ||--o{ folios : "organization_id"
+    guests ||--o{ guest_identity_documents : "guest_id"
+    organizations ||--o{ guest_identity_documents : "organization_id"
+    guests ||--o{ guests : "merged_into_id"
+    organizations ||--o{ guests : "organization_id"
     users ||--o{ inventory_blocks : "created_by"
     room_types ||--o{ inventory_blocks : "room_type_id"
     properties ||--o{ inventory_blocks : "property_id"
@@ -580,6 +613,8 @@ erDiagram
 | `catalog_media` | catalog |
 | `folio_entries` | *(no model)* |
 | `folios` | *(no model)* |
+| `guest_identity_documents` | guests |
+| `guests` | guests |
 | `inventory_blocks` | inventory |
 | `inventory_days` | inventory |
 | `inventory_hold_lines` | inventory |

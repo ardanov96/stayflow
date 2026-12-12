@@ -638,15 +638,23 @@ Deps: P2-05 · Size: L · Status: todo
 - Acceptance: stays usable with 100 rooms × 60 days; E2E tests for create/move/extend; accessibility checks pass.
 
 ### P2-07 Guest profiles (PMS)
-Deps: P1-06 · Size: M · Status: in-progress
+Deps: P1-06 · Size: M · Status: done
 - Create/search/edit guests, link to reservations, identity documents (encrypted), basic merge.
 - Acceptance: encrypted fields verified at rest; search by name/email/phone; audit entries on view of identity documents.
-  - **Plan (2026-12-12)**:
-    - **Schema & models**: migration `create_guests_tables` adding `guests` (tenant-scoped, `email_normalized`, `phone_e164`, encrypted `notes`, `merged_into_id`, soft deletes) and `guest_identity_documents` (tenant-scoped, encrypted `number`, `type`, `country`, `expiry`). Both Eloquent models use `BelongsToTenant` and `encrypted` casts; `docs/ERD.md` regenerated via `php artisan schema:erd`.
-    - **Pure domain**: `IdentityDocumentType`, `GuestContactNormalizer`, `GuestMerged` event (`ShouldDispatchAfterCommit`), `GuestNotFoundException`, `GuestMergeException`.
-    - **Inverted cross-module link**: `Guests` declares `GuestReservationLink` contract; `Reservations` implements `EloquentGuestReservationLink` so `Guests` stays strictly dependent on `Platform` only (`docs/ARCHITECTURE.md` §3). Multi-module touch limited to wiring that adapter in `ReservationsServiceProvider`.
-    - **Application actions & audit**: create, update, search (name/email/phone; never encrypted fields), add identity document, audited view of identity documents (`guest.identity_documents.viewed`, never logging raw document numbers), link to reservation, and transactional basic merge (moves documents, reassigns reservation links, fills missing target fields, marks source merged, audits `guest.merged`).
-    - **HTTP surface**: `/api/guests` CRUD, search, `/identity-documents`, `/reservations`, `/merge` behind `permission:guests.read` / `permission:guests.write` and `throttle:60,1` with FormRequests, forbidden, and wrong-tenant tests.
+  - **Closeout (2026-12-12)**:
+    - **Deliverables**:
+      - **Schema & models**: migration `2026_10_30_000001_create_guests_tables.php` (`guests` and `guest_identity_documents`, both tenant-scoped with `organization_id` and indexed on `email_normalized`, `phone_e164`, `(last_name, first_name)`, `merged_into_id`). Eloquent models `Guest` (`notes` cast `encrypted`, `SoftDeletes`) and `GuestIdentityDocument` (`number` cast `encrypted`, `type` cast `IdentityDocumentType`), both using `BelongsToTenant`; factories `GuestFactory` and `GuestIdentityDocumentFactory`; `docs/ERD.md` regenerated.
+      - **Pure domain**: `IdentityDocumentType`, `GuestContactNormalizer`, `GuestMerged` (`ShouldDispatchAfterCommit`), `GuestNotFoundException`, `GuestMergeException`, `ReservationLinkTargetNotFoundException`.
+      - **Cross-module reservation link** (stated multi-module reason: `Guests` depends only on `Platform` per `docs/ARCHITECTURE.md` §3, so `Reservations` implements the inverted port): `Guests\Contracts\GuestReservationLink` implemented by `Reservations\Infrastructure\Services\EloquentGuestReservationLink` and bound in `ReservationsServiceProvider`.
+      - **Application & services**: `CreateGuestAction`, `UpdateGuestAction`, `ManageIdentityDocumentsAction`, `LinkGuestToReservationAction`, `MergeGuestsAction`, `EloquentGuestRepository`, `EloquentGuestService`, `GuestsServiceProvider` (registered in `bootstrap/providers.php`). `GuestDTO` omits raw identity document numbers; reading documents via `viewIdentityDocuments()` always audits `guest.identity_documents.viewed` without logging document numbers.
+      - **HTTP API**: `GET/POST /api/guests`, `GET/PATCH /api/guests/{id}`, `GET/POST /api/guests/{id}/identity-documents`, `POST /api/guests/{id}/reservations`, `POST /api/guests/{id}/merge` behind `permission:guests.read` / `permission:guests.write` and `throttle:60,1` with FormRequests.
+      - **Documentation**: `docs/GUESTS.md`, `docs/ERD.md`.
+    - **Acceptance proof**:
+      - **Encrypted fields verified at rest**: Covered by `tests/Feature/Guests/GuestProfilesTest.php` — raw DB values of `guests.notes` and `guest_identity_documents.number` are ciphertext (never contain plaintext), decrypt via `Crypt::decryptString()`, and are excluded from `GuestService::search()`.
+      - **Search by name/email/phone**: Covered by `tests/Unit/Guests/GuestContactNormalizerTest.php` (10 dataset cases) and `tests/Feature/Guests/GuestProfilesTest.php` (first name, full name, case-insensitive email, formatted partial phone, merged-guest exclusion, cross-tenant isolation).
+      - **Audit entries on view of identity documents**: Covered by `tests/Feature/Guests/GuestProfilesTest.php` and `tests/Feature/Guests/GuestApiTest.php` (`guest.identity_documents.viewed` recorded in `audit_logs`, verified no audit column leaks the plaintext document number).
+      - **Link to reservations, basic merge, RBAC, tenancy**: Covered by `tests/Feature/Guests/GuestProfilesTest.php` (companion/primary link, transactional merge moving documents, backfilling missing fields, reassigning & deduplicating reservation links, `GuestMerged` event, self/repeat merge refusal) and `tests/Feature/Guests/GuestApiTest.php` (403 forbidden without `guests.read`/`guests.write`, 404 cross-tenant isolation, full HTTP workflow).
+    - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 698/698 passed / 2986 assertions, including `ErdDocumentTest`, `TenantTableArchTest`, and all `tests/Arch` suites).
 
 ### P2-08 Check-in and check-out
 Deps: P2-05, P2-09 · Size: M · Status: done

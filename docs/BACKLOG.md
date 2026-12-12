@@ -638,9 +638,15 @@ Deps: P2-05 · Size: L · Status: todo
 - Acceptance: stays usable with 100 rooms × 60 days; E2E tests for create/move/extend; accessibility checks pass.
 
 ### P2-07 Guest profiles (PMS)
-Deps: P1-06 · Size: M · Status: todo
+Deps: P1-06 · Size: M · Status: in-progress
 - Create/search/edit guests, link to reservations, identity documents (encrypted), basic merge.
 - Acceptance: encrypted fields verified at rest; search by name/email/phone; audit entries on view of identity documents.
+  - **Plan (2026-12-12)**:
+    - **Schema & models**: migration `create_guests_tables` adding `guests` (tenant-scoped, `email_normalized`, `phone_e164`, encrypted `notes`, `merged_into_id`, soft deletes) and `guest_identity_documents` (tenant-scoped, encrypted `number`, `type`, `country`, `expiry`). Both Eloquent models use `BelongsToTenant` and `encrypted` casts; `docs/ERD.md` regenerated via `php artisan schema:erd`.
+    - **Pure domain**: `IdentityDocumentType`, `GuestContactNormalizer`, `GuestMerged` event (`ShouldDispatchAfterCommit`), `GuestNotFoundException`, `GuestMergeException`.
+    - **Inverted cross-module link**: `Guests` declares `GuestReservationLink` contract; `Reservations` implements `EloquentGuestReservationLink` so `Guests` stays strictly dependent on `Platform` only (`docs/ARCHITECTURE.md` §3). Multi-module touch limited to wiring that adapter in `ReservationsServiceProvider`.
+    - **Application actions & audit**: create, update, search (name/email/phone; never encrypted fields), add identity document, audited view of identity documents (`guest.identity_documents.viewed`, never logging raw document numbers), link to reservation, and transactional basic merge (moves documents, reassigns reservation links, fills missing target fields, marks source merged, audits `guest.merged`).
+    - **HTTP surface**: `/api/guests` CRUD, search, `/identity-documents`, `/reservations`, `/merge` behind `permission:guests.read` / `permission:guests.write` and `throttle:60,1` with FormRequests, forbidden, and wrong-tenant tests.
 
 ### P2-08 Check-in and check-out
 Deps: P2-05, P2-09 · Size: M · Status: done

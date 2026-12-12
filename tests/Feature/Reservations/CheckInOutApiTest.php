@@ -16,6 +16,7 @@ use App\Modules\Platform\Infrastructure\Models\Membership;
 use App\Modules\Platform\Infrastructure\Models\Organization;
 use App\Modules\Reservations\Contracts\ReservationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\FrozenClock;
 
 /**
  * The endpoints of the check-in and the check-out (task P2-08).
@@ -23,6 +24,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    // The stay dates of this test are literals of November 2026. The
+    // clock is frozen so they are always in the future of the hotel:
+    // a test that books a stay must not expire with the calendar.
+    FrozenClock::freeze();
+
     $this->org = Organization::factory()->create();
     $this->user = User::factory()->create();
     $this->context = app(OrganizationContext::class);

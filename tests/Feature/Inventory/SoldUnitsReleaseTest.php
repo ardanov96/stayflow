@@ -10,6 +10,7 @@ use App\Modules\Platform\Contracts\OrganizationContext;
 use App\Modules\Platform\Domain\Tenancy\TenantContext;
 use App\Modules\Platform\Infrastructure\Models\Organization;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\FrozenClock;
 
 /**
  * Giving the sold units of a night back to availability (task P2-03).
@@ -20,6 +21,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    // The stay dates of this test are literals of November 2026. The
+    // clock is frozen so they are always in the future of the hotel:
+    // a test that books a stay must not expire with the calendar.
+    FrozenClock::freeze();
+
     $this->org = Organization::factory()->create();
     $this->context = app(OrganizationContext::class);
 

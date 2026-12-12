@@ -15,6 +15,7 @@ use App\Modules\Reservations\Contracts\ReservationService;
 use App\Modules\Reservations\Domain\Exceptions\RoomUnitNotAvailableException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FrozenClock;
 
 /**
  * Assigning a physical room to a reservation (task P2-05).
@@ -25,6 +26,11 @@ use Illuminate\Support\Facades\DB;
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    // The stay dates of this test are literals of November 2026. The
+    // clock is frozen so they are always in the future of the hotel:
+    // a test that books a stay must not expire with the calendar.
+    FrozenClock::freeze();
+
     $this->org = Organization::factory()->create();
     $this->context = app(OrganizationContext::class);
     $this->inventory = app(InventoryService::class);

@@ -14,6 +14,7 @@ use App\Modules\Platform\Infrastructure\Models\Organization;
 use App\Modules\Reservations\Contracts\ReservationService;
 use App\Modules\Reservations\Domain\Exceptions\ReservationNotAvailableException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\FrozenClock;
 
 /**
  * Modifying a reservation (task P2-03).
@@ -21,6 +22,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    // The stay dates of this test are literals of November 2026. The
+    // clock is frozen so they are always in the future of the hotel:
+    // a test that books a stay must not expire with the calendar.
+    FrozenClock::freeze();
+
     $this->org = Organization::factory()->create();
     $this->context = app(OrganizationContext::class);
     $this->inventory = app(InventoryService::class);

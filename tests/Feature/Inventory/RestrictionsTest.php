@@ -12,10 +12,16 @@ use App\Modules\Platform\Contracts\OrganizationContext;
 use App\Modules\Platform\Domain\Tenancy\TenantContext;
 use App\Modules\Platform\Infrastructure\Models\Organization;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\FrozenClock;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    // The stay dates of this test are literals of November 2026. The
+    // clock is frozen so they are always in the future of the hotel:
+    // a test that books a stay must not expire with the calendar.
+    FrozenClock::freeze();
+
     $this->org = Organization::factory()->create();
     $this->property = Property::factory()->create(['organization_id' => $this->org->id]);
     $this->user = User::factory()->create();

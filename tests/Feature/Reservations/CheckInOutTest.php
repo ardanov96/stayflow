@@ -21,6 +21,7 @@ use App\Modules\Reservations\Domain\Exceptions\RoomNotAssignedException;
 use App\Modules\Reservations\Domain\Exceptions\UnresolvedBalanceException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FrozenClock;
 
 /**
  * The guest arrives and leaves (task P2-08).
@@ -39,6 +40,11 @@ function atHotel(string $moment): DateTimeImmutable
 }
 
 beforeEach(function (): void {
+    // The stay dates of this test are literals of November 2026. The
+    // clock is frozen so they are always in the future of the hotel:
+    // a test that books a stay must not expire with the calendar.
+    FrozenClock::freeze();
+
     $this->org = Organization::factory()->create();
     $this->user = User::factory()->create();
     $this->context = app(OrganizationContext::class);

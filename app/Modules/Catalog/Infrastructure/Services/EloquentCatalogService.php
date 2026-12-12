@@ -6,12 +6,15 @@ namespace App\Modules\Catalog\Infrastructure\Services;
 
 use App\Modules\Catalog\Contracts\CatalogService;
 use App\Modules\Catalog\Contracts\DTOs\PropertyDTO;
+use App\Modules\Catalog\Contracts\DTOs\PropertyPolicyDTO;
 use App\Modules\Catalog\Contracts\DTOs\RoomTypeDTO;
 use App\Modules\Catalog\Contracts\DTOs\RoomUnitDTO;
 use App\Modules\Catalog\Contracts\DTOs\TaxRuleDTO;
+use App\Modules\Catalog\Domain\Policy\PolicyType;
 use App\Modules\Catalog\Domain\Room\OccupancyState;
 use App\Modules\Catalog\Domain\Room\RoomUnitStatus;
 use App\Modules\Catalog\Infrastructure\Models\Property;
+use App\Modules\Catalog\Infrastructure\Models\PropertyPolicy;
 use App\Modules\Catalog\Infrastructure\Models\RoomType;
 use App\Modules\Catalog\Infrastructure\Models\RoomUnit;
 use App\Modules\Catalog\Infrastructure\Models\TaxRule;
@@ -171,5 +174,46 @@ class EloquentCatalogService implements CatalogService
                 isActive: (bool) $unit->is_active,
             ))
             ->all();
+    }
+
+    public function getPolicy(int $policyId): ?PropertyPolicyDTO
+    {
+        $policy = PropertyPolicy::find($policyId);
+        if ($policy === null) {
+            return null;
+        }
+
+        return $this->toPolicyDTO($policy);
+    }
+
+    public function getActivePolicyForProperty(int $propertyId, PolicyType $type): ?PropertyPolicyDTO
+    {
+        $policy = PropertyPolicy::query()
+            ->where('property_id', $propertyId)
+            ->where('type', $type->value)
+            ->where('is_active', true)
+            ->first();
+
+        if ($policy === null) {
+            return null;
+        }
+
+        return $this->toPolicyDTO($policy);
+    }
+
+    private function toPolicyDTO(PropertyPolicy $policy): PropertyPolicyDTO
+    {
+        $typeStr = $policy->type instanceof PolicyType ? $policy->type->value : (string) $policy->type;
+
+        return new PropertyPolicyDTO(
+            id: (int) $policy->id,
+            organizationId: (int) $policy->organization_id,
+            propertyId: (int) $policy->property_id,
+            type: $typeStr,
+            title: (string) $policy->title,
+            description: $policy->description,
+            structuredTerms: $policy->structured_terms,
+            isActive: (bool) $policy->is_active,
+        );
     }
 }

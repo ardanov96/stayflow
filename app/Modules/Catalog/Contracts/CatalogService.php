@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Contracts;
 
 use App\Modules\Catalog\Contracts\DTOs\PropertyDTO;
+use App\Modules\Catalog\Contracts\DTOs\PropertyPolicyDTO;
 use App\Modules\Catalog\Contracts\DTOs\RoomTypeDTO;
 use App\Modules\Catalog\Contracts\DTOs\RoomUnitDTO;
 use App\Modules\Catalog\Contracts\DTOs\TaxRuleDTO;
+use App\Modules\Catalog\Domain\Policy\PolicyType;
 use App\Modules\Catalog\Domain\Room\OccupancyState;
 use App\Modules\Catalog\Domain\Room\RoomUnitStatus;
 
@@ -56,4 +58,14 @@ interface CatalogService
         ?RoomUnitStatus $status = null,
         ?OccupancyState $occupancy = null,
     ): void;
+
+    /**
+     * Read a policy of the current organization by its identifier.
+     */
+    public function getPolicy(int $policyId): ?PropertyPolicyDTO;
+
+    /**
+     * Read the active policy of a given type for a property.
+     */
+    public function getActivePolicyForProperty(int $propertyId, PolicyType $type): ?PropertyPolicyDTO;
 }

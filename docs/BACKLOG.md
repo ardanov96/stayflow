@@ -597,9 +597,15 @@ Deps: P2-02 · Size: L · Status: done
     - **Verification**: `vendor/bin/pest --testsuite=Unit,Feature,Arch` 607/607 passed (2492 assertions), `vendor/bin/phpstan analyse` 0 errors, `vendor/bin/pint --test` clean.
 
 ### P2-04 Cancel and no-show
-Deps: P2-02 · Size: M · Status: todo
+Deps: P2-02 · Size: M · Status: in-progress
 - Policy-based fee calculation, inventory release, folio entries, notifications.
 - Acceptance: fee matches policy fixtures; cancellation is idempotent.
+  - **Plan (2026-12-12)**:
+    - **Catalog read contract**: add `PropertyPolicyDTO` and `getPolicy()` / `getActivePolicyForProperty()` to `CatalogService` so `Reservations` reads cancellation policy `structured_terms` across the module boundary without importing Catalog models.
+    - **Pure domain fee calculation**: `CancellationPenaltyType`, `CancellationPolicy` (parses `structured_terms`: free-cancellation window hours, non-refundable flag, percent/nights/fixed penalties, optional no-show overrides), and `CancellationFeeCalculator` using `Money` (integer minor units, no floats) and `StayDate`/`LocalTime` in the property's timezone.
+    - **Cancel & no-show actions**: `CancelReservationAction` and `MarkNoShowAction` in `Reservations/Application/Actions/`, transactional with optimistic version lock, idempotent on already-cancelled / already-no-show reservations (no double inventory release, no double folio fee, no double notification), releasing held units (for `pending_payment`) or sold units (for `confirmed`) via `InventoryService`, releasing booked physical room nights (`reservation_room_nights`), posting fees > 0 to `StayLedger` (`cancellation_fee` / `no_show_fee`) on the property's business date, recording audit entries, and dispatching locale-aware Mailables (`ReservationCancelledMail`, `ReservationNoShowMail`) via `NotificationDispatcher` after commit.
+    - **HTTP surface**: `POST /api/reservations/{id}/cancel` and `POST /api/reservations/{id}/no-show` behind `permission:reservations.cancel` and `throttle:60,1`, with FormRequests, 422 refusal on invalid transitions, and forbidden/wrong-tenant tests.
+    - **Risks**: multi-module touch limited strictly to adding two read methods on `CatalogService` (and implementing them in `EloquentCatalogService`), matching the pattern of `P2-05` and `P2-08`; zero migrations required.
 
 ### P2-05 Room assignment
 Deps: P2-02 · Size: M · Status: done

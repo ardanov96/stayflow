@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Support\Translation\NestedJsonFileLoader;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\FileLoader;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -14,7 +16,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->extend('translation.loader', static function (mixed $loader, $app): mixed {
+            if (! $loader instanceof FileLoader) {
+                return $loader;
+            }
+
+            $nested = new NestedJsonFileLoader($app['files'], $loader->paths());
+
+            foreach ($loader->jsonPaths() as $path) {
+                $nested->addJsonPath($path);
+            }
+
+            foreach ($loader->namespaces() as $namespace => $hint) {
+                $nested->addNamespace($namespace, $hint);
+            }
+
+            return $nested;
+        });
     }
 
     /**

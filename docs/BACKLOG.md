@@ -698,9 +698,16 @@ Deps: P1-05, P2-01 · Size: L · Status: done · Gate: M2
     - **Verification**: `vendor/bin/pest --testsuite=Unit,Feature,Arch` 618/618 passed, `vendor/bin/phpstan analyse` 0 errors, `vendor/bin/pint --test` clean.
 
 ### P2-10 Invoices (PDF) and email
-Deps: P2-09, P1-15 · Size: M · Status: todo
+Deps: P2-09, P1-15 · Size: M · Status: in-progress
 - Gapless invoice numbering, locale-aware PDF with tax breakdown, email delivery.
 - Acceptance: numbering gapless under concurrency; PDF snapshot tests for `id` and `en`.
+  - **Plan (2026-12-12)**:
+    - **Package**: install `barryvdh/laravel-dompdf` (`^3.1`) per accepted ADR-0012.
+    - **Schema & models**: migration `2026_10_31_000001_create_invoices_tables.php` adding `invoice_sequences` (row-locked per `(property_id, year)`) and `invoices` (gapless unique `(property_id, number)` and `(property_id, sequence_year, sequence_number)`, `totals_snapshot` JSON, private `pdf_path`), with `BelongsToTenant` Eloquent models `Invoice` and `InvoiceSequence`; regenerate `docs/ERD.md`.
+    - **Pure domain**: `InvoiceNumber`, `InvoiceSummary`, `InvoiceSummaryBuilder` (integer minor units via `Money`, itemized lines, tax & service-charge breakdown, balance reconciliation with folio), `InvoiceNotFoundException`.
+    - **PDF & private storage**: CSS-table Blade template `resources/views/pdf/folio/invoice.blade.php` (ADR-0012: no flexbox/grid/JS), `InvoicePdfRenderer` port + `DompdfInvoicePdfRenderer` adapter, private storage via `MediaStorage::putPrivate()` and signed URL downloads via `MediaStorage::privateUrl()`.
+    - **Email & i18n**: `InvoiceIssuedMail` (queued on `emails`, attaches PDF bytes), dispatched after commit via `NotificationDispatcher`; full `invoice.*` and `email.invoice_*` keys in `lang/{en,id,zh}.json` and `resources/js/locales/{en,id,zh}.json`.
+    - **HTTP surface & tests**: `/api/folio/reservations/{reservationId}/invoices`, `/api/folio/invoices/{id}`, `/api/folio/invoices/{id}/pdf`, `/api/folio/invoices/{id}/email` behind RBAC & rate limits; unit tests, feature tests including `id`/`en` PDF layout snapshot tests, API tests, and MySQL 8 multi-process concurrency test (`InvoiceNumberingConcurrencyTest`).
 
 ### P2-11 Staff-recorded payments and deposits
 Deps: P2-09 · Size: M · Status: todo

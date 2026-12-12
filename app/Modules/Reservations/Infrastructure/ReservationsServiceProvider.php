@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Reservations\Infrastructure;
 
+use App\Modules\Guests\Contracts\GuestReservationLink;
 use App\Modules\Reservations\Contracts\ReservationRepository;
 use App\Modules\Reservations\Contracts\ReservationService;
 use App\Modules\Reservations\Infrastructure\Repositories\EloquentReservationRepository;
+use App\Modules\Reservations\Infrastructure\Services\EloquentGuestReservationLink;
 use App\Modules\Reservations\Infrastructure\Services\EloquentReservationService;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +24,7 @@ final class ReservationsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ReservationRepository::class, EloquentReservationRepository::class);
         $this->app->singleton(ReservationService::class, EloquentReservationService::class);
+        $this->app->singleton(GuestReservationLink::class, EloquentGuestReservationLink::class);
     }
 
     public function boot(): void

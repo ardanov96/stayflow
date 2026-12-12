@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Catalog\Infrastructure\CatalogServiceProvider;
 use App\Modules\Folio\Infrastructure\FolioServiceProvider;
+use App\Modules\Guests\Infrastructure\GuestsServiceProvider;
 use App\Modules\Inventory\Infrastructure\InventoryServiceProvider;
 use App\Modules\Platform\Infrastructure\PlatformServiceProvider;
 use App\Modules\Reservations\Infrastructure\ReservationsServiceProvider;
@@ -16,4 +17,5 @@ return [
     InventoryServiceProvider::class,
     ReservationsServiceProvider::class,
     FolioServiceProvider::class,
+    GuestsServiceProvider::class,
 ];

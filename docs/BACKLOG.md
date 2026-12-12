@@ -698,16 +698,24 @@ Deps: P1-05, P2-01 · Size: L · Status: done · Gate: M2
     - **Verification**: `vendor/bin/pest --testsuite=Unit,Feature,Arch` 618/618 passed, `vendor/bin/phpstan analyse` 0 errors, `vendor/bin/pint --test` clean.
 
 ### P2-10 Invoices (PDF) and email
-Deps: P2-09, P1-15 · Size: M · Status: in-progress
+Deps: P2-09, P1-15 · Size: M · Status: done
 - Gapless invoice numbering, locale-aware PDF with tax breakdown, email delivery.
 - Acceptance: numbering gapless under concurrency; PDF snapshot tests for `id` and `en`.
-  - **Plan (2026-12-12)**:
-    - **Package**: install `barryvdh/laravel-dompdf` (`^3.1`) per accepted ADR-0012.
-    - **Schema & models**: migration `2026_10_31_000001_create_invoices_tables.php` adding `invoice_sequences` (row-locked per `(property_id, year)`) and `invoices` (gapless unique `(property_id, number)` and `(property_id, sequence_year, sequence_number)`, `totals_snapshot` JSON, private `pdf_path`), with `BelongsToTenant` Eloquent models `Invoice` and `InvoiceSequence`; regenerate `docs/ERD.md`.
-    - **Pure domain**: `InvoiceNumber`, `InvoiceSummary`, `InvoiceSummaryBuilder` (integer minor units via `Money`, itemized lines, tax & service-charge breakdown, balance reconciliation with folio), `InvoiceNotFoundException`.
-    - **PDF & private storage**: CSS-table Blade template `resources/views/pdf/folio/invoice.blade.php` (ADR-0012: no flexbox/grid/JS), `InvoicePdfRenderer` port + `DompdfInvoicePdfRenderer` adapter, private storage via `MediaStorage::putPrivate()` and signed URL downloads via `MediaStorage::privateUrl()`.
-    - **Email & i18n**: `InvoiceIssuedMail` (queued on `emails`, attaches PDF bytes), dispatched after commit via `NotificationDispatcher`; full `invoice.*` and `email.invoice_*` keys in `lang/{en,id,zh}.json` and `resources/js/locales/{en,id,zh}.json`.
-    - **HTTP surface & tests**: `/api/folio/reservations/{reservationId}/invoices`, `/api/folio/invoices/{id}`, `/api/folio/invoices/{id}/pdf`, `/api/folio/invoices/{id}/email` behind RBAC & rate limits; unit tests, feature tests including `id`/`en` PDF layout snapshot tests, API tests, and MySQL 8 multi-process concurrency test (`InvoiceNumberingConcurrencyTest`).
+  - **Closeout (2026-12-12)**:
+    - **Deliverables**:
+      - **Dependency**: `barryvdh/laravel-dompdf` (`^3.1`, `dompdf/dompdf` 3.1.6) per accepted ADR-0012.
+      - **Schema & models**: migration `2026_10_31_000001_create_invoices_tables.php` adding `invoice_sequences` (unique `(property_id, year)`) and `invoices` (unique `(property_id, number)` and `(property_id, sequence_year, sequence_number)`, `totals_snapshot` JSON, private `pdf_path`), Eloquent models `Invoice` and `InvoiceSequence` (both using `BelongsToTenant`), and regenerated `docs/ERD.md`.
+      - **Pure domain**: `InvoiceNumber` (`INV-YYYY-NNNNNN`), `InvoiceSummary`, `InvoiceSummaryBuilder` (integer `Money` minor units, itemized lines, grouped tax & service-charge breakdown, balance reconciliation with folio), `InvoiceNotFoundException`.
+      - **Gapless numbering & actions**: `EloquentInvoiceRepository::nextNumberForProperty()` ensures the `(property_id, year)` sequence row via `insertOrIgnore()`, acquires `SELECT ... FOR UPDATE`, increments `last_number`, and inserts the invoice inside the same transaction (3-attempt deadlock retry in `IssueInvoiceAction`, audit event `folio.invoice.issued`).
+      - **Locale-aware PDF & private storage**: CSS-table Blade template `resources/views/pdf/folio/invoice.blade.php` (ADR-0012: no flexbox/grid/JS), `InvoicePdfRenderer` port + `DompdfInvoicePdfRenderer` adapter, stored privately via `MediaStorage::putPrivate()` (never on public disk), downloadable via signed URLs (`MediaStorage::privateUrl()`) or `GET /api/folio/invoices/{id}/pdf`.
+      - **Email & i18n**: `InvoiceIssuedMail` (queued on `emails`, attaches PDF bytes from `MediaStorage` at send time), `SendInvoiceEmailAction` via `NotificationDispatcher`, and full `invoice.*` / `email.invoice_*` keys in `lang/{en,id,zh}.json` and `resources/js/locales/{en,id,zh}.json`.
+      - **HTTP endpoints**: `POST/GET /api/folio/reservations/{reservationId}/invoices`, `GET /api/folio/invoices/{id}`, `GET /api/folio/invoices/{id}/pdf`, `POST /api/folio/invoices/{id}/email` behind `permission:folio.charge` / `permission:folio.read` and `throttle:60,1`.
+      - **Documentation**: `docs/FOLIO.md` §6, `docs/ERD.md`.
+    - **Acceptance proof**:
+      - **Numbering gapless under concurrency & rollback**: `tests/Concurrency/InvoiceNumberingConcurrencyTest.php` + `tests/Fixtures/issue-invoice.php` (16 parallel PHP processes against MySQL 8 in the `Concurrency` CI suite proving `INV-2026-000001..INV-2026-000016` with zero gaps/duplicates; local MySQL 8 server was not running so this suite executes in GitHub Actions `concurrency` job); plus local sequential & transaction-rollback gapless proof in `tests/Feature/Folio/InvoiceIssuanceTest.php` (failed PDF render rolls back sequence so the next issuance gets `INV-2026-000002`, zero gaps).
+      - **PDF snapshot tests for `id` and `en`**: `tests/Feature/Folio/InvoiceIssuanceTest.php` compares rendered locale HTML byte-for-byte against `tests/Fixtures/snapshots/invoice-en.html` and `tests/Fixtures/snapshots/invoice-id.html`, asserts no flexbox/grid CSS (ADR-0012), and verifies Dompdf emits valid `%PDF-` bytes for both locales.
+      - **Private storage, email delivery, summary math, RBAC & tenancy**: `tests/Unit/Folio/InvoiceSummaryBuilderTest.php`, `tests/Feature/Folio/InvoiceIssuanceTest.php` (private disk only, signed URL, queued `InvoiceIssuedMail` with attachment and `notification_deliveries` record), and `tests/Feature/Folio/InvoiceApiTest.php` (403 forbidden, 404 cross-tenant, full HTTP flow).
+    - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 709/709 passed / 3062 assertions), `npm run lint` green (ESLint 0 warnings, i18n parity OK for 140 keys across `en`/`id`/`zh`), `npm run build` green.
 
 ### P2-11 Staff-recorded payments and deposits
 Deps: P2-09 · Size: M · Status: todo

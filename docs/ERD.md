@@ -185,6 +185,38 @@ erDiagram
         datetime created_at
         datetime updated_at
     }
+    invoice_sequences {
+        int id PK
+        ref organization_id FK
+        ref property_id FK
+        int year UK
+        int last_number
+        datetime created_at
+        datetime updated_at
+    }
+    invoices {
+        int id PK
+        ref organization_id FK
+        ref property_id FK
+        ref folio_id FK
+        ref reservation_id FK
+        string number UK
+        int sequence_year UK
+        int sequence_number UK
+        string locale
+        string currency
+        int subtotal_minor
+        int tax_total_minor
+        int service_charge_total_minor
+        int payments_total_minor
+        int balance_due_minor
+        text totals_snapshot
+        string pdf_path
+        datetime issued_at
+        int issued_by FK
+        datetime created_at
+        datetime updated_at
+    }
     login_attempts {
         int id PK
         string email
@@ -542,6 +574,13 @@ erDiagram
     room_types ||--o{ inventory_holds : "room_type_id"
     properties ||--o{ inventory_holds : "property_id"
     organizations ||--o{ inventory_holds : "organization_id"
+    properties ||--o{ invoice_sequences : "property_id"
+    organizations ||--o{ invoice_sequences : "organization_id"
+    users ||--o{ invoices : "issued_by"
+    reservations ||--o{ invoices : "reservation_id"
+    folios ||--o{ invoices : "folio_id"
+    properties ||--o{ invoices : "property_id"
+    organizations ||--o{ invoices : "organization_id"
     users ||--o{ login_attempts : "user_id"
     properties ||--o{ memberships : "property_id"
     organizations ||--o{ memberships : "organization_id"
@@ -619,6 +658,8 @@ erDiagram
 | `inventory_days` | inventory |
 | `inventory_hold_lines` | inventory |
 | `inventory_holds` | inventory |
+| `invoice_sequences` | folio |
+| `invoices` | folio |
 | `login_attempts` | platform |
 | `memberships` | platform |
 | `notification_deliveries` | *(no model)* |

@@ -52,14 +52,19 @@ balance) and as a row of `payments` (the method, the status, the gateway
 reference). The **idempotency key** makes sure the same payment is never
 taken twice.
 
-## 6. What is not built yet
+## 6. Invoices, gapless numbering, PDF and email (P2-10)
 
-- **The invoices** (the number gapless per property, the PDF, the mail)
-  land with `P2-10`.
+- **Gapless per-property numbering (invariant 5)**: `invoice_sequences` holds one row per `(property_id, year)`. `EloquentInvoiceRepository::nextNumberForProperty()` ensures the row with `insertOrIgnore()`, acquires `SELECT ... FOR UPDATE`, increments `last_number`, and writes the `invoices` row inside the **same transaction**. A rollback rolls back the counter too, leaving zero gaps. Numbers follow `INV-YYYY-NNNNNN` (e.g. `INV-2026-000001`).
+- **Immutable snapshot**: `InvoiceSummaryBuilder` builds an integer-minor-unit summary (`subtotal`, `service_charge_total`, `tax_total`, `grand_total`, `payments_total`, `balance_due`) reconciling identically with the folio balance and stores the snapshot in `invoices.totals_snapshot`.
+- **Locale-aware PDF (ADR-0012)**: rendered via `barryvdh/laravel-dompdf` from `resources/views/pdf/folio/invoice.blade.php` using CSS table layout only (no flexbox, grid, or JS), localized across `en`, `id`, and `zh`, and stored exclusively on the **private** `MediaStorage` disk (`invoices/org-{org}/prop-{prop}/{number}.pdf`). Downloads use signed temporary URLs or authenticated `GET /api/folio/invoices/{id}/pdf`.
+- **Email delivery**: `InvoiceIssuedMail` (queued on `emails`, attaches the private PDF from `MediaStorage` at send time) is dispatched after commit through `NotificationDispatcher` so every attempt is recorded in `notification_deliveries`.
+
+## 7. What is not built yet
+
 - **The night audit** that closes the business dates lands with `P2-13`;
   until then the closure is driven by the service.
 
-## 7. The ledger of a stay (P2-08)
+## 8. The ledger of a stay (P2-08)
 
 The **check-in** opens the ledger of the stay and posts the room charge
 of **every night** of the stay, on the business date of that night. The
@@ -79,7 +84,7 @@ has **begun** cannot be modified: the ledger is not adjusted when the
 stay changes. The night audit (`P2-13`) is the task that opens it
 again.
 
-## 8. Related documents
+## 9. Related documents
 
 - `docs/DOMAIN_MODEL.md` §2 — the entities, §3 — the invariants.
 - `docs/MONEY.md` — the money.

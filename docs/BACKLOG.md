@@ -628,15 +628,27 @@ Deps: P1-06 · Size: M · Status: todo
 - Acceptance: encrypted fields verified at rest; search by name/email/phone; audit entries on view of identity documents.
 
 ### P2-08 Check-in and check-out
-Deps: P2-05, P2-09 · Size: M · Status: in-progress
+Deps: P2-05, P2-09 · Size: M · Status: done
 - Flows with early/late rules, outstanding balance warning, room status updates.
 - Acceptance: cannot check out with unresolved balance without manager override (audited).
-  - **Plan (2026-10-29)**:
-    - **The check-in** moves the reservation to `checked_in`, makes the physical room occupied, opens the ledger of the stay and posts the room charge of every night, on the business date of that night.
-    - **The check-out** refuses a guest who still owes money — unless a **manager** overrides it, and the override is **audited** (who, and how much was left open).
-    - **The early and the late rules** use the **clock of the property**, never the clock of the server: the staff of a hotel in Bali must not be told that a guest who arrived at 23:00 UTC arrived early.
-    - **The module boundary**: the Reservations module must not import the Folio module (`docs/ARCHITECTURE.md` §3 — the dependency runs from the Folio to the Reservations, never the other way round). The need is declared as a contract **of the Reservations module** (`StayLedger`) and the Folio module implements it.
-    - **The room status**: the cleanliness of a room is the housekeeping's business (`P2-12`). The check-in only says the room is **occupied**; the check-out says it is **vacant** and **dirty**.
+  - **Closeout**:
+    - **Deliverables**:
+      - **The check-in** (`CheckInReservationAction`): the reservation moves to `checked_in`, the physical room becomes **occupied**, the ledger of the stay is **opened**, and the room charge of **every night** is posted on the business date of that night. The staff are told what the guest still owes and whether the guest arrived before the desk opened.
+      - **The check-out** (`CheckOutReservationAction`): the balance is read **inside the transaction** (a payment that lands while the guest is at the desk is a payment that counts), a guest who still owes money **cannot leave**, a **manager** may override it, and the override is **audited** (`reservation.checked_out_with_balance`: who, and how much was left open).
+      - **The room status**: the check-in says the room is **occupied** and leaves the cleanliness alone — the housekeeping owns it (`P2-12`); the check-out says the room is **vacant** and **dirty**. The occupancy is a column of `room_units` (`OccupancyState`), and the Catalog grows `updateRoomState()`, which changes either state alone.
+      - **The clock of the hotel**: the early and the late rules use `PropertyClock::localTime()` and the new `LocalTime` value object — the time **of the property**, never the clock of the server.
+      - **The module boundary holds**: the Reservations module does not import the Folio module. What it needs from the ledger of a stay is declared in **`StayLedger`**, a contract **of the Reservations module**, and the Folio module implements it (`EloquentStayLedger`). The dependency runs from the Folio to the Reservations, never the other way round (`docs/ARCHITECTURE.md` §3).
+      - **The endpoints**: `POST /api/reservations/{id}/check-in` and `POST /api/reservations/{id}/check-out`, behind `reservations.check_in` and `reservations.check_out`. A rule of the domain that refuses the action answers **422** with the reason — a guest who still owes money is a refused check-out, not a broken server.
+      - **A stay that has begun cannot be modified**: the room charges of the nights are already on the ledger, and the ledger is not adjusted when the stay changes. A `checked_in` reservation refuses every modification, and the staff are told why. The adjustment of the ledger belongs to the night audit (`P2-13`).
+      - **Documentation**: `docs/RESERVATIONS.md` §8, `docs/FOLIO.md` §7, `docs/DATES.md`.
+    - **Acceptance proof** (`tests/Feature/Reservations/CheckInOutTest.php`, `tests/Feature/Reservations/CheckInOutApiTest.php`):
+      - **Flows with early/late rules**: the guest who arrives at 09:00 is early, the guest who leaves at 13:00 is late, and one test proves the clock of the hotel: 23:00 UTC is 07:00 in Bali, and the guest arrived early.
+      - **Outstanding balance warning**: the check-in returns what the guest owes (1,000,000 for two nights), and the check-out refuses a guest who still owes money.
+      - **Room status updates**: the room is **occupied** and still **clean** after the check-in; it is **vacant** and **dirty** after the check-out.
+      - **Cannot check out with unresolved balance without manager override (audited)**: the refusal, the override of a manager with its audit entry, and the refusal of the override to anybody else.
+      - **The forbidden case of the endpoints**: a user without the permission gets 403 on both, and a refused rule answers 422.
+      - **The date rule**: `tests/Unit/Support/Date/LocalTimeTest.php` covers the value object and the clock of the property.
+    - **Verification**: `vendor/bin/pest --testsuite=Unit,Feature,Arch` 640/640 passed (2753 assertions), `vendor/bin/phpstan analyse` 0 errors, `vendor/bin/pint --test` clean.
 
 ### P2-09 Folio ledger
 Deps: P1-05, P2-01 · Size: L · Status: done · Gate: M2

@@ -123,16 +123,72 @@ cannot both succeed, whichever one gets there first.
 The PMS can **assign**, **unassign** and **move** a physical room, and
 it can ask for the rooms that are **free** for every night of the stay.
 
-## 8. What is not built yet
+## 8. The guest arrives and leaves (P2-08)
+
+The **check-in** (`POST /api/reservations/{id}/check-in`):
+
+1. the reservation moves to `checked_in` — a move that the state machine
+   allows, and only once;
+2. the physical room becomes **occupied**; the cleanliness of the room is
+   the housekeeping's business, so the check-in does not touch it;
+3. the ledger of the stay is **opened**, and the room charge of **every
+   night** is posted on the business date of that night;
+4. the staff are told what the guest **still owes**, and whether the
+   guest arrived **before the desk opened**.
+
+The **check-out** (`POST /api/reservations/{id}/check-out`):
+
+1. the balance of the ledger is read **inside the transaction**: a
+   payment that lands while the guest is at the desk is a payment that
+   counts;
+2. a guest who still owes money **cannot leave**. A **manager** may
+   override it, and the override is **audited**: the manager and the
+   amount that was left open are in the audit log;
+3. the physical room becomes **vacant** and **dirty** — it needs
+   cleaning;
+4. the staff are told whether the guest left **after the desk closed**.
+
+### The clock of the hotel
+
+The early and the late warnings use the **clock of the property**, never
+the clock of the server: `PropertyClock::localTime()` turns the instant
+into the time of the hotel, and `LocalTime` compares it with the
+check-in and the check-out time of the property. A guest who arrived at
+23:00 UTC arrived at 07:00 in Bali, and the staff of the hotel in Bali
+must hear about the 07:00.
+
+### The ledger of the stay
+
+The Reservations module must not import the Folio module
+(`docs/ARCHITECTURE.md` §3). What it needs from the ledger of a stay is
+declared in **`StayLedger`**, a contract of the **Reservations** module,
+and the Folio module implements it (`EloquentStayLedger`). The
+dependency runs from the Folio to the Reservations, never the other way
+round.
+
+### A stay that has begun cannot be modified
+
+The room charges of the nights are already on the ledger of the stay
+when the guest arrives, and the ledger is not adjusted when the stay
+changes. A reservation that is `checked_in` is therefore **refused** to
+any modification, and the staff are told why. The adjustment of the
+ledger belongs to the night audit (`P2-13`).
+
+## 9. What is not built yet
 
 - **No screen.** The PMS reads the reservation through the contract of
   the module; the screen belongs to `P2-17`.
 - **The guest** of a reservation is a soft reference: the `guests` table
   lands with the Guests module (`P5-01`), and the constraint is added
   there.
+- **The ledger of a stay that changes** is not adjusted: a stay that has
+  begun cannot be modified at all, and the night audit (`P2-13`) is the
+  task that opens it again.
 
 ## 9. Related documents
 
 - `docs/ARCHITECTURE.md` §7 — the state machine and the booking flow.
 - `docs/DOMAIN_MODEL.md` §2 — the entities, §3 — the invariants.
 - `docs/INVENTORY.md` — the holds the reservations come from.
+- `docs/FOLIO.md` — the ledger of the stay.
+- `docs/DATES.md` — the clock of the hotel.

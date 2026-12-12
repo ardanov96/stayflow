@@ -64,11 +64,29 @@ The clock of a property.
 $clock = new PropertyClock();
 $clock->now('Asia/Makassar');            // the moment, in the time of the hotel
 $clock->today('Asia/Makassar');          // the stay date of the hotel, right now
+$clock->localTime('Asia/Makassar');       // the time of day of the hotel, right now
 $clock->businessDate('Asia/Makassar');   // the operating day (the night audit closes it)
 ```
 
 The instant can be given, and the clock follows the Laravel clock, so
 the tests can freeze it.
+
+### `LocalTime`
+
+The time of day of a hotel: the hour the desk opens.
+
+```php
+$time = LocalTime::fromString('14:00');   // rejects 25:00
+$time->toString();                        // '14:00'
+$time->isBefore($other); $time->isAfter($other); $time->equals($other);
+```
+
+It is **not** an instant: `14:00` is the check-in time of every day of
+every year, and it means the time **of the property**. The moment it is
+compared with is turned into the time of the property first, with
+`PropertyClock::localTime()`. The check-in of a guest is early when the
+guest arrives before the desk of **the hotel** opens — not before the
+desk of the server.
 
 ### `DateFormatter`
 

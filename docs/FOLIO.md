@@ -58,10 +58,28 @@ taken twice.
   land with `P2-10`.
 - **The night audit** that closes the business dates lands with `P2-13`;
   until then the closure is driven by the service.
-- **The check-in and check-out** that post the room charges land with
-  `P2-08`.
 
-## 7. Related documents
+## 7. The ledger of a stay (P2-08)
+
+The **check-in** opens the ledger of the stay and posts the room charge
+of **every night** of the stay, on the business date of that night. The
+staff see what the guest owes as soon as the guest arrives.
+
+The **check-out** refuses a guest who still owes money. A manager may
+override it, and the override is audited.
+
+The Reservations module asks for the ledger through **`StayLedger`**, a
+contract of the **Reservations** module that the Folio module
+implements (`EloquentStayLedger`). The dependency runs from the Folio to
+the Reservations, never the other way round
+(`docs/ARCHITECTURE.md` §3).
+
+Because the charges of the nights are posted at the check-in, a stay that
+has **begun** cannot be modified: the ledger is not adjusted when the
+stay changes. The night audit (`P2-13`) is the task that opens it
+again.
+
+## 8. Related documents
 
 - `docs/DOMAIN_MODEL.md` §2 — the entities, §3 — the invariants.
 - `docs/MONEY.md` — the money.

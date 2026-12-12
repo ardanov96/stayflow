@@ -174,18 +174,53 @@ changes. A reservation that is `checked_in` is therefore **refused** to
 any modification, and the staff are told why. The adjustment of the
 ledger belongs to the night audit (`P2-13`).
 
-## 9. What is not built yet
+## 9. Cancellation and no-show (P2-04)
+
+`CancelReservationAction` (`POST /api/reservations/{id}/cancel`) and
+`MarkNoShowAction` (`POST /api/reservations/{id}/no-show`) handle the
+exit paths when a guest does not stay:
+
+1. **Policy-based fee calculation** (`CancellationPolicy` +
+   `CancellationFeeCalculator`): resolves the cancellation policy linked
+   to the reservation's rate plan (or falls back to the property's
+   active `cancellation` policy). Free-cancellation cutoffs are anchored
+   to the reservation's arrival date and the property's `check_in_time`
+   in the property's timezone. Penalties support `percent_of_total`
+   (integer `Money` math with `HALF_EVEN` rounding, never floats),
+   `nights` (earliest N nights, capped at stay total), and `fixed`
+   minor units (capped at stay total), plus dedicated `no_show_penalty_*`
+   overrides. A `pending_payment` reservation cancels with zero fee.
+2. **Inventory and physical room release**: a `pending_payment`
+   reservation releases its temporary hold via `InventoryService::releaseHold()`;
+   a `confirmed` reservation returns sold units via
+   `InventoryService::releaseSoldUnits()` and clears booked physical room
+   nights (`reservation_room_nights`, invariant 7).
+3. **Folio entry**: when the calculated fee is positive, the stay ledger
+   is opened through `StayLedger` and charged on the property's current
+   business date (`source = cancellation_fee` or `no_show_fee`).
+4. **Idempotency**: repeating `cancel` on an already-cancelled
+   reservation (or `markNoShow` on an already `no_show` reservation)
+   returns the recorded outcome (`already_processed = true`) without
+   releasing inventory again, posting a duplicate fee, bumping the
+   version, or sending a duplicate notification.
+5. **Notifications & audit**: audit entries (`reservation.cancelled`,
+   `reservation.no_show`) are recorded inside the transaction; when a
+   recipient email is supplied, locale-aware Mailables
+   (`ReservationCancelledMail`, `ReservationNoShowMail`, queued on
+   `emails`) are dispatched after commit via `NotificationDispatcher`.
+
+## 10. What is not built yet
 
 - **No screen.** The PMS reads the reservation through the contract of
   the module; the screen belongs to `P2-17`.
 - **The guest** of a reservation is a soft reference: the `guests` table
-  lands with the Guests module (`P5-01`), and the constraint is added
+  lands with the Guests module (`P2-07` / `P5-01`), and the constraint is added
   there.
 - **The ledger of a stay that changes** is not adjusted: a stay that has
   begun cannot be modified at all, and the night audit (`P2-13`) is the
   task that opens it again.
 
-## 9. Related documents
+## 11. Related documents
 
 - `docs/ARCHITECTURE.md` §7 — the state machine and the booking flow.
 - `docs/DOMAIN_MODEL.md` §2 — the entities, §3 — the invariants.

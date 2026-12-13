@@ -718,9 +718,15 @@ Deps: P2-09, P1-15 · Size: M · Status: done
     - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 709/709 passed / 3062 assertions), `npm run lint` green (ESLint 0 warnings, i18n parity OK for 140 keys across `en`/`id`/`zh`), `npm run build` green.
 
 ### P2-11 Staff-recorded payments and deposits
-Deps: P2-09 · Size: M · Status: todo
+Deps: P2-09 · Size: M · Status: in-progress
 - Record cash/bank transfer/offline card payments, deposits, refunds with approvals.
 - Acceptance: payments cannot exceed folio rules; refunds require permission and audit.
+- **Plan (2026-12-13):**
+  - Expand `payments` table (backward-compatible migration) with `kind` (`payment`/`deposit`/`refund`), `folio_entry_id`, `original_payment_id`, `business_date`, `reference`, `notes`, `recorded_by`, `approved_by`, `approved_at`, `rejected_by`, `rejected_at`, `rejection_reason`, plus `Payment` Eloquent model using `BelongsToTenant`.
+  - Pure domain primitives in `Folio/Domain`: `PaymentMethod`, `PaymentKind`, `PaymentStatus`, `PaymentRuleViolationException`, `PaymentNotFoundException`, `FolioEntryType::Deposit`, fix `Folio::postRefund()` sign to positive (returning money to guest raises balance toward 0 so deposit + refund = 0 and `InvoiceSummaryBuilder` reconciles), and folio payment/deposit/refund rule guards (`assertCanAcceptPayment`, `assertCanAcceptDeposit`, `assertCanRefund`).
+  - Contracts & actions: `StaffPaymentService`, `PaymentRepository`, `PaymentDTO`, `RecordStaffPaymentAction`, `RequestRefundAction`, `IssueRefundAction`, `ApproveRefundAction`, `RejectRefundAction` with idempotency, RBAC permission checks (`folio.refund` + `payments.refund`), and audit logging via `Auditor`.
+  - HTTP API under `/api/folio`: list/record payments, record deposits, request refunds, issue/approve/reject refunds with FormRequests, permission middleware, rate limiting, forbidden/wrong-tenant tests.
+  - Risks: correcting `Folio::postRefund()` sign requires updating `FolioPropertyTest.php` and `docs/FOLIO.md` §3 (explained in commit message per `AGENTS.md` §3 rule 8); avoid DI cycle with `Reservations` by injecting `ReservationRepository` (not `ReservationService`).
 
 ### P2-12 Housekeeping board
 Deps: P2-08 · Size: M · Status: todo

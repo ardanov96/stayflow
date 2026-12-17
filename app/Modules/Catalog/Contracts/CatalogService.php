@@ -48,6 +48,18 @@ interface CatalogService
     public function getRoomUnitsForType(int $roomTypeId): array;
 
     /**
+     * Read a single physical room unit of the current organization.
+     */
+    public function getRoomUnit(int $roomUnitId): ?RoomUnitDTO;
+
+    /**
+     * All active physical room units of a property, ordered by floor and room number.
+     *
+     * @return list<RoomUnitDTO>
+     */
+    public function getRoomUnitsForProperty(int $propertyId): array;
+
+    /**
      * Update the state of a physical room.
      *
      * The cleanliness and the occupancy are two different things, so

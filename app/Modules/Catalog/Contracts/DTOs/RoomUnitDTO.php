@@ -18,5 +18,6 @@ final readonly class RoomUnitDTO
         public ?string $floor = null,
         public string $status = 'clean',
         public bool $isActive = true,
+        public string $occupancyState = 'vacant',
     ) {}
 }

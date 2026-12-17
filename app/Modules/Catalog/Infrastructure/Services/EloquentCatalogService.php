@@ -163,17 +163,50 @@ class EloquentCatalogService implements CatalogService
             ->where('is_active', true)
             ->orderBy('number')
             ->get()
-            ->map(static fn (RoomUnit $unit): RoomUnitDTO => new RoomUnitDTO(
-                id: (int) $unit->id,
-                organizationId: (int) $unit->organization_id,
-                propertyId: (int) $unit->property_id,
-                roomTypeId: (int) $unit->room_type_id,
-                number: (string) $unit->number,
-                floor: $unit->floor !== null ? (string) $unit->floor : null,
-                status: $unit->status->value,
-                isActive: (bool) $unit->is_active,
-            ))
+            ->map(fn (RoomUnit $unit): RoomUnitDTO => $this->toRoomUnitDTO($unit))
             ->all();
+    }
+
+    public function getRoomUnit(int $roomUnitId): ?RoomUnitDTO
+    {
+        $unit = RoomUnit::find($roomUnitId);
+
+        return $unit === null ? null : $this->toRoomUnitDTO($unit);
+    }
+
+    /**
+     * @return list<RoomUnitDTO>
+     */
+    public function getRoomUnitsForProperty(int $propertyId): array
+    {
+        return RoomUnit::query()
+            ->where('property_id', $propertyId)
+            ->where('is_active', true)
+            ->orderBy('floor')
+            ->orderBy('number')
+            ->get()
+            ->map(fn (RoomUnit $unit): RoomUnitDTO => $this->toRoomUnitDTO($unit))
+            ->all();
+    }
+
+    private function toRoomUnitDTO(RoomUnit $unit): RoomUnitDTO
+    {
+        $occupancy = $unit->getAttribute('occupancy_state');
+        $occupancyValue = $occupancy instanceof OccupancyState
+            ? $occupancy->value
+            : (is_string($occupancy) && $occupancy !== '' ? $occupancy : OccupancyState::Vacant->value);
+
+        return new RoomUnitDTO(
+            id: (int) $unit->id,
+            organizationId: (int) $unit->organization_id,
+            propertyId: (int) $unit->property_id,
+            roomTypeId: (int) $unit->room_type_id,
+            number: (string) $unit->number,
+            floor: $unit->floor !== null ? (string) $unit->floor : null,
+            status: $unit->status->value,
+            isActive: (bool) $unit->is_active,
+            occupancyState: $occupancyValue,
+        );
     }
 
     public function getPolicy(int $policyId): ?PropertyPolicyDTO

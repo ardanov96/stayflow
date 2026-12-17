@@ -779,9 +779,15 @@ Deps: P2-13 · Size: L · Status: todo
 - Acceptance: results match hand-calculated fixtures; report queries are index-backed (EXPLAIN reviewed in PR).
 
 ### P2-15 Staff management and activity feed
-Deps: P1-03 · Size: S · Status: todo
+Deps: P1-03 · Size: S · Status: in-progress
 - Invite users, assign roles per property, view activity feed from the audit log.
 - Acceptance: invitation tokens expire; role changes audited.
+- **Plan (2026-12-17):**
+  - Single-module (`Platform`) implementation.
+  - Schema & model: `2026_11_04_000001_create_staff_invitations_table.php` (`staff_invitations`, storing `sha256` `token_hash` only — never plaintext tokens), tenant-scoped `StaffInvitation` model (`BelongsToTenant`), regenerate `docs/ERD.md`.
+  - Pure domain (`Platform/Domain/Staff/`): `InvitationStatus`, `StaffInvitationPolicy` (72h default TTL, exact expiry & reuse checks), domain exceptions.
+  - Contracts, actions, mail & service (`StaffManagementService`): `InviteStaffAction` (queues `StaffInvitationMail` via `NotificationDispatcher`, audits `staff.invitation.created`), `RevokeStaffInvitationAction`, `AcceptStaffInvitationAction` (rejects expired/revoked/used tokens, creates/links user, delegates membership grant to `AssignRole`), `QueryActivityFeedAction` (paginated, filterable tenant-scoped audit log viewer).
+  - HTTP API under `/api/platform/staff/*`, `/api/platform/activity-feed`, and public `/api/platform/invitations/accept` with FormRequests, RBAC (`users.invite`, `roles.assign`, `users.remove`, `audit.read`), rate limiting, and `en`/`id`/`zh` email i18n keys.
 
 ### P2-16 Legacy data import
 Deps: P2-07, P2-02 · Size: M · Status: todo

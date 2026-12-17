@@ -11,7 +11,7 @@ const navItems = computed(() => ([
     { key: 'reservations', route: 'shell.dashboard' },
     { key: 'housekeeping', route: 'housekeeping.board' },
     { key: 'inventory', route: 'shell.dashboard' },
-    { key: 'calendar', route: 'shell.dashboard' },
+    { key: 'calendar', route: 'reservations.tape-chart' },
     { key: 'guests', route: 'shell.dashboard' },
     { key: 'reports', route: 'shell.dashboard' },
     { key: 'settings', route: 'shell.dashboard' },

@@ -239,5 +239,81 @@
             "ooo_released": "Status out of order dilepas dan inventaris dipulihkan.",
             "action_failed": "Gagal memperbarui data tata graha."
         }
+    },
+    "tape_chart": {
+        "title": "Peta kamar",
+        "subtitle": "Kalender penempatan kamar dengan geser pindah, perpanjang, dan buat reservasi cepat.",
+        "controls": {
+            "prev_window": "Rentang tanggal sebelumnya",
+            "next_window": "Rentang tanggal berikutnya",
+            "today": "Hari ini",
+            "window_label": "Durasi tampilan tanggal",
+            "room_type_filter": "Saring berdasarkan tipe kamar",
+            "all_room_types": "Semua tipe kamar"
+        },
+        "legend": {
+            "title": "Keterangan",
+            "rooms_count": "kamar",
+            "days_count": "hari"
+        },
+        "status": {
+            "confirmed": "Terkonfirmasi",
+            "checked_in": "Check-in",
+            "pending_payment": "Menunggu pembayaran",
+            "checked_out": "Check-out",
+            "out_of_order": "Out of order"
+        },
+        "unassigned": {
+            "heading": "Reservasi belum ditempatkan",
+            "hint": "Seret ke baris kamar yang sesuai atau tekan Enter untuk menempatkan."
+        },
+        "grid": {
+            "aria_label": "Peta kamar properti berdasarkan kamar dan tanggal",
+            "room_column": "Kamar",
+            "cell_aria": "Kamar {room} pada {date}, tekan Enter untuk membuat reservasi",
+            "booking_aria": "Reservasi {code} atas nama {guest}, {arrival} sampai {departure}, status {status}"
+        },
+        "empty": {
+            "no_property_title": "Belum ada properti dipilih",
+            "no_property_body": "Pilih properti untuk menampilkan peta kamar."
+        },
+        "actions": {
+            "quick_create": "Reservasi cepat",
+            "extend_handle": "Seret atau tekan Enter untuk memperpanjang reservasi {code}"
+        },
+        "fields": {
+            "room_type": "Tipe kamar",
+            "room_unit": "Kamar fisik",
+            "rate_plan": "Paket tarif",
+            "guest": "Tamu",
+            "arrival": "Kedatangan",
+            "departure": "Keberangkatan",
+            "adults": "Dewasa",
+            "children": "Anak-anak"
+        },
+        "create": {
+            "dialog_title": "Buat reservasi cepat",
+            "submit": "Buat reservasi"
+        },
+        "manage": {
+            "dialog_title": "Pindah atau perpanjang reservasi",
+            "unassigned_option": "Belum ditempatkan",
+            "extend_one_night": "+1 malam",
+            "shorten_one_night": "-1 malam",
+            "save": "Simpan perubahan"
+        },
+        "feedback": {
+            "load_failed": "Gagal memuat peta kamar.",
+            "created": "Reservasi berhasil dibuat.",
+            "moved": "Reservasi {code} dipindahkan ke kamar {room}.",
+            "unassigned": "Penempatan kamar fisik reservasi {code} dilepas.",
+            "dates_updated": "Tanggal reservasi {code} diperbarui menjadi {arrival} – {departure}.",
+            "room_ooo": "Tidak dapat memindahkan reservasi ke kamar out of order.",
+            "room_type_mismatch": "Kamar tujuan harus memiliki tipe kamar yang sama.",
+            "invalid_dates": "Tanggal keberangkatan harus setelah tanggal kedatangan.",
+            "assign_warning": "Reservasi dibuat, tetapi penempatan kamar fisik tidak dapat diterapkan.",
+            "reassign_warning": "Tanggal diperbarui, tetapi kamar sebelumnya tidak tersedia; reservasi dipindahkan ke daftar belum ditempatkan.",
+            "action_failed": "Gagal memperbarui peta kamar."
+        }
     }
 }

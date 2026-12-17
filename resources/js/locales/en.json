@@ -239,5 +239,81 @@
             "ooo_released": "Out-of-order range released and inventory restored.",
             "action_failed": "Could not complete the housekeeping update."
         }
+    },
+    "tape_chart": {
+        "title": "Tape chart",
+        "subtitle": "Room assignment calendar with drag-to-move, extend, and quick booking.",
+        "controls": {
+            "prev_window": "Previous date range",
+            "next_window": "Next date range",
+            "today": "Today",
+            "window_label": "Date window length",
+            "room_type_filter": "Filter by room type",
+            "all_room_types": "All room types"
+        },
+        "legend": {
+            "title": "Legend",
+            "rooms_count": "rooms",
+            "days_count": "days"
+        },
+        "status": {
+            "confirmed": "Confirmed",
+            "checked_in": "Checked in",
+            "pending_payment": "Pending payment",
+            "checked_out": "Checked out",
+            "out_of_order": "Out of order"
+        },
+        "unassigned": {
+            "heading": "Unassigned reservations",
+            "hint": "Drag onto a matching room row or press Enter to assign."
+        },
+        "grid": {
+            "aria_label": "Property tape chart by room and date",
+            "room_column": "Room",
+            "cell_aria": "Room {room} on {date}, press Enter to create reservation",
+            "booking_aria": "Reservation {code} for {guest}, {arrival} to {departure}, status {status}"
+        },
+        "empty": {
+            "no_property_title": "No property selected",
+            "no_property_body": "Choose a property to view its room tape chart."
+        },
+        "actions": {
+            "quick_create": "Quick booking",
+            "extend_handle": "Drag or press Enter to extend reservation {code}"
+        },
+        "fields": {
+            "room_type": "Room type",
+            "room_unit": "Assigned room",
+            "rate_plan": "Rate plan",
+            "guest": "Guest",
+            "arrival": "Arrival",
+            "departure": "Departure",
+            "adults": "Adults",
+            "children": "Children"
+        },
+        "create": {
+            "dialog_title": "Quick create reservation",
+            "submit": "Create reservation"
+        },
+        "manage": {
+            "dialog_title": "Move or extend reservation",
+            "unassigned_option": "Unassigned",
+            "extend_one_night": "+1 night",
+            "shorten_one_night": "-1 night",
+            "save": "Save changes"
+        },
+        "feedback": {
+            "load_failed": "Could not load the tape chart.",
+            "created": "Reservation created.",
+            "moved": "Reservation {code} moved to room {room}.",
+            "unassigned": "Reservation {code} unassigned from physical room.",
+            "dates_updated": "Reservation {code} updated to {arrival} – {departure}.",
+            "room_ooo": "Cannot move a reservation into an out-of-order room.",
+            "room_type_mismatch": "Target room must belong to the same room type.",
+            "invalid_dates": "Departure date must be after arrival date.",
+            "assign_warning": "Reservation was created, but physical room assignment could not be applied.",
+            "reassign_warning": "Dates updated, but the previous room was unavailable; booking moved to unassigned.",
+            "action_failed": "Could not complete the tape chart update."
+        }
     }
 }

@@ -239,5 +239,81 @@
             "ooo_released": "停售时段已解除并恢复库存。",
             "action_failed": "无法完成房务更新。"
         }
+    },
+    "tape_chart": {
+        "title": "房态甘特图",
+        "subtitle": "按房号与日期查看房态，支持拖拽换房、延住和快速预订。",
+        "controls": {
+            "prev_window": "上一日期区间",
+            "next_window": "下一日期区间",
+            "today": "今天",
+            "window_label": "显示天数",
+            "room_type_filter": "按房型筛选",
+            "all_room_types": "全部房型"
+        },
+        "legend": {
+            "title": "图例",
+            "rooms_count": "间房",
+            "days_count": "天"
+        },
+        "status": {
+            "confirmed": "已确认",
+            "checked_in": "在住",
+            "pending_payment": "待付款",
+            "checked_out": "已退房",
+            "out_of_order": "维修停售"
+        },
+        "unassigned": {
+            "heading": "未排房预订",
+            "hint": "拖拽到对应房型行或按 Enter 进行排房。"
+        },
+        "grid": {
+            "aria_label": "按房号和日期展示的酒店房态图",
+            "room_column": "房号",
+            "cell_aria": "房间 {room} 于 {date}，按 Enter 快速创建预订",
+            "booking_aria": "预订 {code}，宾客 {guest}，{arrival} 至 {departure}，状态 {status}"
+        },
+        "empty": {
+            "no_property_title": "未选择物业",
+            "no_property_body": "请选择一个物业以查看其房态甘特图。"
+        },
+        "actions": {
+            "quick_create": "快速预订",
+            "extend_handle": "拖拽或按 Enter 延长预订 {code}"
+        },
+        "fields": {
+            "room_type": "房型",
+            "room_unit": "分配房号",
+            "rate_plan": "房价计划",
+            "guest": "宾客",
+            "arrival": "入住日期",
+            "departure": "离店日期",
+            "adults": "成人",
+            "children": "儿童"
+        },
+        "create": {
+            "dialog_title": "快速创建预订",
+            "submit": "创建预订"
+        },
+        "manage": {
+            "dialog_title": "换房或修改入住日期",
+            "unassigned_option": "未排房",
+            "extend_one_night": "+1 晚",
+            "shorten_one_night": "-1 晚",
+            "save": "保存修改"
+        },
+        "feedback": {
+            "load_failed": "无法加载房态图。",
+            "created": "预订已创建。",
+            "moved": "预订 {code} 已移至房间 {room}。",
+            "unassigned": "预订 {code} 已取消排房。",
+            "dates_updated": "预订 {code} 日期已更新为 {arrival} – {departure}。",
+            "room_ooo": "无法将预订移至维修停售房间。",
+            "room_type_mismatch": "目标房间必须属于相同房型。",
+            "invalid_dates": "离店日期必须晚于入住日期。",
+            "assign_warning": "预订已创建，但无法分配该物理房间。",
+            "reassign_warning": "日期已更新，但原房间不可用；预订已移至未排房列表。",
+            "action_failed": "无法完成房态更新。"
+        }
     }
 }

@@ -8,6 +8,7 @@ use App\Modules\Guests\Infrastructure\GuestsServiceProvider;
 use App\Modules\Housekeeping\Infrastructure\HousekeepingServiceProvider;
 use App\Modules\Inventory\Infrastructure\InventoryServiceProvider;
 use App\Modules\Platform\Infrastructure\PlatformServiceProvider;
+use App\Modules\Reporting\Infrastructure\ReportingServiceProvider;
 use App\Modules\Reservations\Infrastructure\ReservationsServiceProvider;
 use App\Providers\AppServiceProvider;
 
@@ -20,4 +21,5 @@ return [
     FolioServiceProvider::class,
     GuestsServiceProvider::class,
     HousekeepingServiceProvider::class,
+    ReportingServiceProvider::class,
 ];

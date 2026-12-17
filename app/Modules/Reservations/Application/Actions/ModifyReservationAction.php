@@ -149,6 +149,7 @@ final readonly class ModifyReservationAction
             $organizationId,
             $reservationId,
             $reservation,
+            $oldRooms,
             $oldRoomTypeId,
             $newRoomTypeId,
             $newRatePlanId,
@@ -210,11 +211,20 @@ final readonly class ModifyReservationAction
                 $priceQuote->subtotal->currencyCode,
             );
 
+            // Release any physical room nights booked for the previous stay window
+            // so invariant 7 stays consistent and the room can be cleanly re-assigned.
+            foreach ($oldRooms as $oldRoom) {
+                if ($oldRoom->id !== null) {
+                    $this->reservations->releaseNights($organizationId, $oldRoom->id);
+                }
+            }
+
             $reservation->changeRooms([new ReservationRoom(
                 roomTypeId: $newRoomTypeId,
                 ratePlanId: $newRatePlanId,
                 roomUnitId: null,
                 nights: $nights,
+                id: $oldRooms[0]->id ?? null,
             )]);
 
             $this->reservations->save($reservation);

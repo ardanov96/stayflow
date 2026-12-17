@@ -11,7 +11,7 @@ use App\Modules\Platform\Contracts\OrganizationContext;
 use App\Modules\Reservations\Contracts\DTOs\TapeChartDTO;
 use App\Modules\Reservations\Contracts\TapeChartService;
 use App\Modules\Reservations\Domain\Exceptions\TapeChartPropertyNotFoundException;
-use App\Modules\Reservations\Infrastructure\Models\ReservationModel;
+use App\Modules\Reservations\Infrastructure\Models\Reservation;
 use App\Support\Date\PropertyClock;
 use App\Support\Date\StayDate;
 use InvalidArgumentException;
@@ -146,7 +146,7 @@ final readonly class EloquentTapeChartService implements TapeChartService
         // Single indexed query for all active reservations overlapping [start, end].
         // A stay covers nights [arrival, departure), so it overlaps [start, end] iff
         // arrival <= end AND departure > start.
-        $models = ReservationModel::query()
+        $models = Reservation::query()
             ->with('rooms')
             ->where('organization_id', $organizationId)
             ->where('property_id', $property->id)

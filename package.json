@@ -8,6 +8,7 @@
         "lint:check": "eslint resources/js --max-warnings=0",
         "lint:i18n": "node scripts/check-i18n-keys.mjs",
         "lint:no-hardcoded": "node scripts/check-no-hardcoded-vue-strings.mjs",
+        "test": "node --test tests/Js/*.test.mjs",
         "test:e2e": "playwright test"
     },
     "devDependencies": {

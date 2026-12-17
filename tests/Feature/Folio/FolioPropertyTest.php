@@ -79,7 +79,8 @@ it('keeps the balance equal to the sum of the entries, whatever the sequence', f
                     $expected -= $amount;
                 } elseif ($roll <= 85) {
                     $this->folio->refund($this->reservation->id, $amount, $date);
-                    $expected -= $amount;
+                    // Returning money to the guest reduces net payments and raises balance toward zero.
+                    $expected += $amount;
                 } elseif ($roll <= 95) {
                     $this->folio->adjust($this->reservation->id, $amount, $date);
                     $expected += $amount;

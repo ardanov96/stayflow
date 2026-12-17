@@ -836,9 +836,13 @@ Deps: P2-07, P2-02 · Size: M · Status: done
     - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 755/755 passed / 3484 assertions, including `ErdDocumentTest`, `TenantTableArchTest`, and all `tests/Arch` suites).
 
 ### P2-17 PMS alpha readiness
-Deps: P2-03, P2-04, P2-06, P2-08, P2-10, P2-12, P2-14 · Size: M · Status: todo · Gate: M2
+Deps: P2-03, P2-04, P2-06, P2-08, P2-10, P2-12, P2-14 · Size: M · Status: in-progress · Gate: M2
 - Realistic seed dataset, dogfooding checklist, bug triage, known-issues list.
 - Acceptance: gate M2 criteria in `docs/ROADMAP.md` §2.
+  - **Plan (2026-12-17):**
+    - Create idempotent `Database\Seeders\StayflowAlphaSeeder` (+ CLI convenience command `php artisan stayflow:seed-alpha`) producing a realistic Bali boutique hotel & villa pilot dataset: 1 organization (`Stayflow Pilot Hospitality`) with active PMS subscription, 2 properties (hotel + villa estate, `Asia/Makassar`, `IDR`), 6 staff accounts covering all RBAC roles (Owner, Manager, FrontDesk, Housekeeping, Revenue, Marketing — test passwords clearly marked dev/alpha only), room types & physical room units, active tax/service-charge rules & cancellation policies, BAR + Early Bird rate plans with 60-day prices & materialized `inventory_days`, realistic guests, multi-status reservations (`checked_out`, `checked_in`, `confirmed`, `cancelled`, `no_show`) created strictly through `ReservationService` / `InventoryService`, room assignments, folio charges/taxes/payments/deposits/invoices, housekeeping tasks & OOO range, and a completed closed night audit for yesterday.
+    - Add `tests/Feature/Platform/PmsAlphaReadinessTest.php` verifying idempotency of seeding, zero inventory invariant violations (invariant 1), exact folio balance reconciliation across every folio (invariant 3), closed business-date locking (invariant 4), gapless invoice numbering (invariant 5), zero double-booked physical room nights (invariant 7), working Tape Chart, Housekeeping board, Night Audit, and Reporting KPIs/revenue breakdowns on the seeded dataset.
+    - Create `docs/PMS_ALPHA_READINESS.md` covering Gate M2 exit criteria, 7-day dogfooding checklist, bug triage SLA & severity rubric, and current known-issues list.
 
 ---
 

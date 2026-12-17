@@ -10,6 +10,7 @@
             "nav": {
                 "dashboard": "Dasbor",
                 "reservations": "Reservasi",
+                "housekeeping": "Tata Graha",
                 "inventory": "Inventaris",
                 "calendar": "Kalender",
                 "guests": "Tamu",
@@ -172,5 +173,67 @@
         "payments_received": "Pembayaran Diterima",
         "balance_due": "Sisa Tagihan",
         "footer_note": "Diterbitkan oleh Stayflow atas nama :property."
+    },
+    "housekeeping": {
+        "board": {
+            "title": "Papan tata graha",
+            "subtitle": "Pantau kebersihan kamar, tugas, dan perawatan out-of-order.",
+            "filter_label": "Saring kamar berdasarkan status",
+            "empty_property_title": "Belum ada properti dipilih",
+            "empty_property_body": "Pilih properti untuk melihat papan tata graha.",
+            "empty_rooms": "Tidak ada kamar yang sesuai dengan filter status."
+        },
+        "status": {
+            "dirty": "Kotor",
+            "clean": "Bersih",
+            "inspected": "Terinspeksi",
+            "out_of_order": "Out of order"
+        },
+        "filters": {
+            "all": "Semua kamar",
+            "dirty": "Kotor",
+            "clean": "Bersih",
+            "inspected": "Terinspeksi",
+            "out_of_order": "Out of order"
+        },
+        "occupancy": {
+            "vacant": "Kosong",
+            "occupied": "Terisi"
+        },
+        "room": {
+            "label": "Kamar"
+        },
+        "tasks": {
+            "heading": "Tugas aktif"
+        },
+        "task_types": {
+            "checkout_clean": "Pembersihan check-out",
+            "stayover_clean": "Pembersihan menginap",
+            "deep_clean": "Pembersihan menyeluruh",
+            "inspection": "Inspeksi",
+            "maintenance": "Perawatan"
+        },
+        "actions": {
+            "mark_clean": "Tandai bersih",
+            "mark_inspected": "Tandai terinspeksi",
+            "mark_dirty": "Tandai kotor",
+            "mark_ooo": "Out of order",
+            "release_ooo": "Lepas out of order",
+            "complete_task": "Selesai"
+        },
+        "ooo": {
+            "dialog_title": "Tandai kamar out of order",
+            "start_date": "Tanggal mulai",
+            "end_date": "Tanggal selesai",
+            "reason": "Alasan",
+            "submit": "Blokir kamar"
+        },
+        "feedback": {
+            "status_updated": "Status kamar diperbarui.",
+            "task_completed": "Tugas tata graha selesai.",
+            "ooo_marked": "Kamar ditandai out of order dan inventaris diblokir.",
+            "ooo_released": "Status out of order dilepas dan inventaris dipulihkan.",
+            "action_failed": "Gagal memperbarui data tata graha."
+        }
     }
 }

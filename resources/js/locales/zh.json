@@ -10,6 +10,7 @@
             "nav": {
                 "dashboard": "仪表板",
                 "reservations": "预订管理",
+                "housekeeping": "客房服务",
                 "inventory": "库存",
                 "calendar": "日历",
                 "guests": "宾客",
@@ -172,5 +173,67 @@
         "payments_received": "已收付款",
         "balance_due": "待付余额",
         "footer_note": "由 Stayflow 代表 :property 生成。"
+    },
+    "housekeeping": {
+        "board": {
+            "title": "房务看板",
+            "subtitle": "跟踪房间清洁状态、房务任务和维修停售时段。",
+            "filter_label": "按状态筛选房间",
+            "empty_property_title": "未选择酒店",
+            "empty_property_body": "请选择一家酒店以查看房务看板。",
+            "empty_rooms": "没有符合所选状态的房间。"
+        },
+        "status": {
+            "dirty": "脏房",
+            "clean": "净房",
+            "inspected": "已查房",
+            "out_of_order": "维修停售"
+        },
+        "filters": {
+            "all": "全部房间",
+            "dirty": "脏房",
+            "clean": "净房",
+            "inspected": "已查房",
+            "out_of_order": "维修停售"
+        },
+        "occupancy": {
+            "vacant": "空房",
+            "occupied": "在住"
+        },
+        "room": {
+            "label": "房间"
+        },
+        "tasks": {
+            "heading": "待办任务"
+        },
+        "task_types": {
+            "checkout_clean": "退房清洁",
+            "stayover_clean": "续住清洁",
+            "deep_clean": "深度清洁",
+            "inspection": "查房",
+            "maintenance": "维修"
+        },
+        "actions": {
+            "mark_clean": "标为净房",
+            "mark_inspected": "标为已查房",
+            "mark_dirty": "标为脏房",
+            "mark_ooo": "维修停售",
+            "release_ooo": "解除停售",
+            "complete_task": "完成"
+        },
+        "ooo": {
+            "dialog_title": "设置房间维修停售",
+            "start_date": "开始日期",
+            "end_date": "结束日期",
+            "reason": "原因",
+            "submit": "锁定房间"
+        },
+        "feedback": {
+            "status_updated": "房间状态已更新。",
+            "task_completed": "房务任务已完成。",
+            "ooo_marked": "房间已设为停售并锁定库存。",
+            "ooo_released": "停售时段已解除并恢复库存。",
+            "action_failed": "无法完成房务更新。"
+        }
     }
 }

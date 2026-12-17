@@ -9,6 +9,7 @@ const page = usePage();
 const navItems = computed(() => ([
     { key: 'dashboard', route: 'dashboard' },
     { key: 'reservations', route: 'shell.dashboard' },
+    { key: 'housekeeping', route: 'housekeeping.board' },
     { key: 'inventory', route: 'shell.dashboard' },
     { key: 'calendar', route: 'shell.dashboard' },
     { key: 'guests', route: 'shell.dashboard' },

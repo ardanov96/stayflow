@@ -754,9 +754,14 @@ Deps: P2-08 · Size: M · Status: done
     - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 732/732 passed / 3283 assertions, including `ErdDocumentTest`, `TenantTableArchTest`, and all `tests/Arch` suites); `npm run lint` green (ESLint 0 warnings, i18n parity OK across `en`/`id`/`zh` 181 keys, zero hardcoded aria strings); `npm run build` green (`Board.js` 3.21 kB gzip).
 
 ### P2-13 Night audit and business date close
-Deps: P2-09 · Size: M · Status: todo
+Deps: P2-09 · Size: M · Status: in-progress
 - Post room charges for in-house guests, close the business date, lock entries, produce the audit report; safe to re-run.
 - Acceptance: running twice posts once; closed date rejects new entries.
+- **Plan (2026-12-17):**
+  - Cross-module seams (stated reasons): (1) `Reservations` — add read-only `listInHouseForPropertyOnDate()` to `ReservationRepository`; (2) composition-root bridge `App\Support\Bridges\CatalogFolioPropertyLookup` bound in `AppServiceProvider` implementing `Folio\Contracts\FolioPropertyLookup` via `CatalogService::getProperty()` so `Folio` verifies tenant ownership and reads property currency/timezone without importing `Catalog`.
+  - Schema & models: `2026_11_03_000001_create_night_audit_runs_table.php` (`night_audit_runs`, unique `(property_id, business_date)`), tenant-scoped Eloquent models `NightAuditRun` and `BusinessDateClosure`, regenerate `docs/ERD.md`.
+  - Pure domain: `NightAuditReportBuilder` (exact `Money` integer minor-unit math, zero floats), `BusinessDateClosed` (`ShouldDispatchAfterCommit`) event.
+  - Application, service & job: `NightAuditService`, `RunNightAuditAction` (idempotent re-run returns persisted report with `already_closed = true`; skips in-house nights already charged at check-in; posts missing `night_audit_room` charges; closes `business_date_closures` locking the date; writes audit log), `GetBusinessDateStatusAction`, `RunNightAuditJob` (with `PropagatesTenantContext`, retries/backoff, failure handler), HTTP endpoints under `/api/folio/properties/{propertyId}/night-audit` & `business-date`.
 
 ### P2-14 Reports
 Deps: P2-13 · Size: L · Status: todo

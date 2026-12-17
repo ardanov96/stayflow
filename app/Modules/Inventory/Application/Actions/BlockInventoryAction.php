@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Application\Actions;
 use App\Modules\Inventory\Application\Ports\InventoryBlockRepository;
 use App\Modules\Inventory\Application\Ports\InventoryDayRepository;
 use App\Modules\Inventory\Contracts\DTOs\InventoryBlockDTO;
+use App\Modules\Inventory\Domain\Events\InventoryChanged;
 use App\Modules\Inventory\Domain\Exceptions\InsufficientInventoryException;
 use App\Modules\Inventory\Domain\Exceptions\OutsideMaterializedWindowException;
 use App\Modules\Platform\Application\AuditLog\Ports\Auditor;
@@ -113,6 +114,15 @@ final readonly class BlockInventoryAction
                     ),
                 );
             }
+
+            event(new InventoryChanged(
+                organizationId: $organizationId,
+                propertyId: $propertyId,
+                roomTypeIds: [$roomTypeId],
+                startDate: $startDate,
+                endDate: $endDate,
+                reason: 'block',
+            ));
 
             return $block;
         });

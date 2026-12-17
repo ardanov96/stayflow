@@ -6,6 +6,7 @@ namespace App\Modules\Inventory\Application\Actions;
 
 use App\Modules\Inventory\Application\Ports\InventoryBlockRepository;
 use App\Modules\Inventory\Application\Ports\InventoryDayRepository;
+use App\Modules\Inventory\Domain\Events\InventoryChanged;
 use App\Modules\Inventory\Domain\Exceptions\InventoryBlockNotFoundException;
 use App\Modules\Platform\Application\AuditLog\Ports\Auditor;
 use App\Modules\Platform\Application\AuditLog\SubjectChange;
@@ -61,6 +62,14 @@ final readonly class UnblockInventoryAction
                     ),
                 );
             }
+            event(new InventoryChanged(
+                organizationId: $block->organizationId,
+                propertyId: $block->propertyId,
+                roomTypeIds: [$block->roomTypeId],
+                startDate: $block->startDate,
+                endDate: $block->endDate,
+                reason: 'unblock',
+            ));
         });
     }
 }

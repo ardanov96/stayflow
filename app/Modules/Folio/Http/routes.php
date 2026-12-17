@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Folio\Http\Controllers\InvoiceController;
+use App\Modules\Folio\Http\Controllers\NightAuditController;
 use App\Modules\Folio\Http\Controllers\StaffPaymentController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,4 +61,21 @@ Route::prefix('api/folio')->middleware(['web', 'auth', 'throttle:60,1'])->group(
     Route::post('/payments/{id}/reject', [StaffPaymentController::class, 'rejectRefund'])
         ->middleware(['permission:folio.refund', 'permission:payments.refund'])
         ->name('folio.refunds.reject');
+
+    // Night audit and business date close (P2-13)
+    Route::post('/properties/{propertyId}/night-audit', [NightAuditController::class, 'run'])
+        ->middleware('permission:folio.charge')
+        ->name('folio.night_audit.run');
+
+    Route::get('/properties/{propertyId}/night-audit', [NightAuditController::class, 'index'])
+        ->middleware('permission:folio.read')
+        ->name('folio.night_audit.index');
+
+    Route::get('/properties/{propertyId}/night-audit/{date}', [NightAuditController::class, 'show'])
+        ->middleware('permission:folio.read')
+        ->name('folio.night_audit.show');
+
+    Route::get('/properties/{propertyId}/business-date', [NightAuditController::class, 'businessDate'])
+        ->middleware('permission:folio.read')
+        ->name('folio.business_date.show');
 });

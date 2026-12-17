@@ -3,9 +3,20 @@
 declare(strict_types=1);
 
 use App\Modules\Reservations\Http\Controllers\ReservationController;
+use App\Modules\Reservations\Http\Controllers\TapeChartController;
+use App\Modules\Reservations\Http\Controllers\TapeChartPageController;
 use Illuminate\Support\Facades\Route;
 
+// Virtualized Tape Chart UI (P2-06)
+Route::middleware(['web', 'auth', 'permission:reservations.read'])->group(function (): void {
+    Route::get('/tape-chart', [TapeChartPageController::class, 'show'])
+        ->name('reservations.tape-chart');
+});
+
 Route::prefix('api/reservations')->middleware(['web', 'auth'])->group(function (): void {
+    Route::get('/properties/{propertyId}/tape-chart', [TapeChartController::class, 'show'])
+        ->middleware(['permission:reservations.read', 'throttle:60,1'])
+        ->name('reservations.api.tape-chart');
     Route::post('/', [ReservationController::class, 'store'])
         ->middleware('permission:reservations.create')
         ->name('reservations.store');

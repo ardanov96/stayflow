@@ -8,8 +8,6 @@ use App\Models\User;
 use App\Modules\Catalog\Domain\Room\BedConfig;
 use App\Modules\Catalog\Domain\Room\OccupancyState;
 use App\Modules\Catalog\Domain\Room\RoomUnitStatus;
-use App\Support\Money\TaxAppliesTo;
-use App\Support\Money\TaxKind;
 use App\Modules\Catalog\Infrastructure\Models\Property;
 use App\Modules\Catalog\Infrastructure\Models\RoomType;
 use App\Modules\Catalog\Infrastructure\Models\RoomUnit;
@@ -32,6 +30,8 @@ use App\Modules\Platform\Infrastructure\Models\Organization;
 use App\Modules\Reservations\Contracts\ReservationService;
 use App\Support\Date\PropertyClock;
 use App\Support\Date\StayDate;
+use App\Support\Money\TaxAppliesTo;
+use App\Support\Money\TaxKind;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -537,7 +537,7 @@ final class StayflowAlphaSeeder extends Seeder
     }
 
     /**
-     * @return array{types: array<string, RoomType>, units: array<string, RoomUnit>}
+     * @return array{types: array<string, RoomType>, units: array<int|string, RoomUnit>}
      */
     private function seedHotelCatalog(int $organizationId, int $propertyId): array
     {
@@ -575,7 +575,7 @@ final class StayflowAlphaSeeder extends Seeder
     }
 
     /**
-     * @return array{types: array<string, RoomType>, units: array<string, RoomUnit>}
+     * @return array{types: array<string, RoomType>, units: array<int|string, RoomUnit>}
      */
     private function seedVillaCatalog(int $organizationId, int $propertyId): array
     {
@@ -605,7 +605,7 @@ final class StayflowAlphaSeeder extends Seeder
 
     /**
      * @param  array<string, array{name: string, base_occupancy: int, max_adults: int, max_children: int, bed: BedConfig, units: list<string>, floor: string}>  $specs
-     * @return array{types: array<string, RoomType>, units: array<string, RoomUnit>}
+     * @return array{types: array<string, RoomType>, units: array<int|string, RoomUnit>}
      */
     private function seedCatalogSpec(int $organizationId, int $propertyId, array $specs): array
     {

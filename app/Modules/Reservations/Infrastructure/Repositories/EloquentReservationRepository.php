@@ -264,6 +264,27 @@ final class EloquentReservationRepository implements ReservationRepository
         return is_array($decoded) ? $decoded : null;
     }
 
+    /**
+     * @return list<ReservationDTO>
+     */
+    public function listInHouseForPropertyOnDate(
+        int $organizationId,
+        int $propertyId,
+        string $businessDate,
+    ): array {
+        return ReservationModel::query()
+            ->where('organization_id', $organizationId)
+            ->where('property_id', $propertyId)
+            ->where('status', 'checked_in')
+            ->where('arrival', '<=', $businessDate)
+            ->where('departure', '>', $businessDate)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (ReservationModel $model): ReservationDTO => $this->toDto($model))
+            ->values()
+            ->all();
+    }
+
     private function toDto(ReservationModel $model): ReservationDTO
     {
         /** @var list<array{id: int, room_type_id: int, rate_plan_id: int|null, room_unit_id: int|null, nights: list<array{date: string, price_minor: int}>, total_minor: int}> $rooms */

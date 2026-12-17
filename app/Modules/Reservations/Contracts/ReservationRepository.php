@@ -103,4 +103,16 @@ interface ReservationRepository
         int $reservationId,
         string $type,
     ): ?array;
+
+    /**
+     * In-house (`checked_in`) reservations of a property whose stay covers the
+     * given business date (`arrival <= businessDate < departure`).
+     *
+     * @return list<ReservationDTO>
+     */
+    public function listInHouseForPropertyOnDate(
+        int $organizationId,
+        int $propertyId,
+        string $businessDate,
+    ): array;
 }

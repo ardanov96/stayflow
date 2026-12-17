@@ -754,14 +754,24 @@ Deps: P2-08 · Size: M · Status: done
     - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 732/732 passed / 3283 assertions, including `ErdDocumentTest`, `TenantTableArchTest`, and all `tests/Arch` suites); `npm run lint` green (ESLint 0 warnings, i18n parity OK across `en`/`id`/`zh` 181 keys, zero hardcoded aria strings); `npm run build` green (`Board.js` 3.21 kB gzip).
 
 ### P2-13 Night audit and business date close
-Deps: P2-09 · Size: M · Status: in-progress
+Deps: P2-09 · Size: M · Status: done
 - Post room charges for in-house guests, close the business date, lock entries, produce the audit report; safe to re-run.
 - Acceptance: running twice posts once; closed date rejects new entries.
-- **Plan (2026-12-17):**
-  - Cross-module seams (stated reasons): (1) `Reservations` — add read-only `listInHouseForPropertyOnDate()` to `ReservationRepository`; (2) composition-root bridge `App\Support\Bridges\CatalogFolioPropertyLookup` bound in `AppServiceProvider` implementing `Folio\Contracts\FolioPropertyLookup` via `CatalogService::getProperty()` so `Folio` verifies tenant ownership and reads property currency/timezone without importing `Catalog`.
-  - Schema & models: `2026_11_03_000001_create_night_audit_runs_table.php` (`night_audit_runs`, unique `(property_id, business_date)`), tenant-scoped Eloquent models `NightAuditRun` and `BusinessDateClosure`, regenerate `docs/ERD.md`.
-  - Pure domain: `NightAuditReportBuilder` (exact `Money` integer minor-unit math, zero floats), `BusinessDateClosed` (`ShouldDispatchAfterCommit`) event.
-  - Application, service & job: `NightAuditService`, `RunNightAuditAction` (idempotent re-run returns persisted report with `already_closed = true`; skips in-house nights already charged at check-in; posts missing `night_audit_room` charges; closes `business_date_closures` locking the date; writes audit log), `GetBusinessDateStatusAction`, `RunNightAuditJob` (with `PropagatesTenantContext`, retries/backoff, failure handler), HTTP endpoints under `/api/folio/properties/{propertyId}/night-audit` & `business-date`.
+  - **Closeout (2026-12-17):**
+    - **Deliverables**:
+      - **Cross-module seams** (stated multi-module reasons per `AGENTS.md` §4):
+        - `Reservations`: read-only `ReservationRepository::listInHouseForPropertyOnDate()` returning `checked_in` reservations covering `businessDate` (`arrival <= date < departure`).
+        - Composition root: `App\Support\Bridges\CatalogFolioPropertyLookup` bound in `AppServiceProvider` implementing `Folio\Contracts\FolioPropertyLookup` via `CatalogService::getProperty()` so `Folio` verifies tenant ownership and reads property currency/timezone strictly through contracts (`ModuleBoundariesTest` stays green).
+      - **Schema & models**: migration `2026_11_03_000001_create_night_audit_runs_table.php` (`night_audit_runs` with `UNIQUE(property_id, business_date)` and tenant-scoped index), tenant-scoped Eloquent models `NightAuditRun` and `BusinessDateClosure` (`BelongsToTenant`), regenerated `docs/ERD.md`.
+      - **Pure domain**: `NightAuditSummary`, `NightAuditReportBuilder` (exact integer `Money` minor-unit reconciliation across room charges, taxes, other charges/reversals, payments/deposits, and refunds; rejects cross-currency summation), `BusinessDateClosed` (`ShouldDispatchAfterCommit`) event, and domain exceptions.
+      - **Contracts, actions, service & job**: `NightAuditService`, `NightAuditRepository`, `NightAuditReportDTO`, `BusinessDateStatusDTO`, `EloquentNightAuditRepository`, `EloquentNightAuditService`, `RunNightAuditAction` (posts missing `night_audit_room` charges for in-house stays, skips nights already charged at check-in, locks `business_date_closures`, persists report snapshot, audits `folio.night_audit.completed`, dispatches `BusinessDateClosed`), `GetBusinessDateStatusAction`, and queued idempotent `RunNightAuditJob` (`PropagatesTenantContext`, 3 tries, `[60, 300, 900]` backoff, structured `failed()` alert).
+      - **HTTP API**: `POST /api/folio/properties/{propertyId}/night-audit` (`permission:folio.charge`), `GET /api/folio/properties/{propertyId}/night-audit`, `GET /api/folio/properties/{propertyId}/night-audit/{date}`, and `GET /api/folio/properties/{propertyId}/business-date` (`permission:folio.read`), all behind `throttle:60,1`.
+      - **Documentation**: `docs/FOLIO.md` §8, `docs/ERD.md`.
+    - **Acceptance proof**:
+      - **Running twice posts once**: Covered by `tests/Feature/Folio/NightAuditTest.php` (second call returns `alreadyClosed = true` with identical report ID and totals, zero new `folio_entries`, zero duplicate `BusinessDateClosed` events; `RunNightAuditJob::dispatchSync()` twice produces exactly 1 run and 1 closure) and `tests/Feature/Folio/NightAuditApiTest.php` (first POST returns 201 `already_closed = false`, second POST returns 200 `already_closed = true`).
+      - **Closed date rejects new entries**: Covered by `tests/Feature/Folio/NightAuditTest.php` (after closing `2026-11-10`, `charge`, `postTax`, `payment`, and `adjust` on `2026-11-10` throw `ClosedBusinessDateException`, while postings on `2026-11-11` succeed and `businessDateStatus()` advances to `2026-11-11`).
+      - **Audit report math, RBAC, tenancy & job failure handling**: Covered by `tests/Unit/Folio/NightAuditReportBuilderTest.php` (exact integer minor-unit reconciliation and cross-currency rejection), `tests/Feature/Folio/NightAuditTest.php` (audit log row + `RunNightAuditJob::failed()` structured error log), and `tests/Feature/Folio/NightAuditApiTest.php` (403 forbidden for Housekeeping, 404 cross-tenant isolation).
+    - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 740/740 passed / 3350 assertions, including `ErdDocumentTest`, `TenantTableArchTest`, and all `tests/Arch` suites).
 
 ### P2-14 Reports
 Deps: P2-13 · Size: L · Status: todo

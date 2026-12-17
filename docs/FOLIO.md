@@ -73,10 +73,13 @@ taken twice.
   - Only users holding both `folio.refund` and `payments.refund` (`owner` / `manager`, enforced at both HTTP middleware and service layer via `RoleChecker`) may issue a direct refund (`POST /api/folio/reservations/{reservationId}/refunds`), approve a pending request (`POST /api/folio/payments/{id}/approve`), or reject it (`POST /api/folio/payments/{id}/reject`).
   - Every payment, deposit, refund request, refund issuance, approval, and rejection writes an entry to `audit_logs` (`folio.payment.recorded`, `folio.deposit.recorded`, `folio.refund.requested`, `folio.refund.issued`, `folio.refund.approved`, `folio.refund.rejected`).
 
-## 8. What is not built yet
+## 8. Night audit and business date close (P2-13)
 
-- **The night audit** that closes the business dates lands with `P2-13`;
-  until then the closure is driven by the service.
+- **Idempotent execution (`RunNightAuditAction` / `NightAuditService::run`)**: keyed uniquely by `(property_id, business_date)` in `night_audit_runs`. Running night audit a second time for an already-closed date posts zero new entries, emits zero duplicate events, and returns the persisted `NightAuditReportDTO` with `already_closed = true`.
+- **In-house room charge posting**: queries all `checked_in` reservations covering `$businessDate` (`arrival <= date < departure`) via `ReservationRepository::listInHouseForPropertyOnDate()`. For each reservation, skips nights whose room charge was already posted (`source IN ('room', 'night_audit_room')`), and posts any missing nightly room charge (`source = 'night_audit_room'`) inside the transaction.
+- **Business date lock (invariant 4)**: writes `(property_id, business_date)` to `business_date_closures` inside the same transaction so `Folio::append()` rejects every subsequent entry targeting the closed date with `ClosedBusinessDateException`; late corrections must post on the next open business date.
+- **Audit report & downstream event**: `NightAuditReportBuilder` aggregates daily room charges, taxes, other charges/reversals, payments/deposits, refunds, and net folio movement in exact integer `Money` minor units (single-currency validated), persists `night_audit_runs`, writes `folio.night_audit.completed` to `audit_logs`, and dispatches `BusinessDateClosed` (`ShouldDispatchAfterCommit`).
+- **Queued execution**: `RunNightAuditJob` propagates tenant context via `PropagatesTenantContext`, runs on queue `low` with 3 retries (`[60, 300, 900]` backoff), and logs structured failure alerts without PII.
 
 ## 9. The ledger of a stay (P2-08)
 

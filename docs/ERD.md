@@ -255,6 +255,32 @@ erDiagram
         datetime deleted_at
         int property_id_key UK
     }
+    night_audit_runs {
+        int id PK
+        ref organization_id FK
+        ref property_id FK
+        date business_date UK
+        date next_business_date
+        string currency
+        string status
+        int in_house_count
+        int room_charges_posted_count
+        int room_charges_skipped_count
+        int room_charges_posted_minor
+        int total_room_charges_minor
+        int total_taxes_minor
+        int total_other_charges_minor
+        int total_payments_minor
+        int total_refunds_minor
+        int net_folio_movement_minor
+        int open_folios_count
+        int open_folios_balance_minor
+        text report_snapshot
+        int run_by FK
+        datetime completed_at
+        datetime created_at
+        datetime updated_at
+    }
     notification_deliveries {
         int id PK
         ref organization_id FK
@@ -636,6 +662,9 @@ erDiagram
     properties ||--o{ memberships : "property_id"
     organizations ||--o{ memberships : "organization_id"
     users ||--o{ memberships : "user_id"
+    users ||--o{ night_audit_runs : "run_by"
+    properties ||--o{ night_audit_runs : "property_id"
+    organizations ||--o{ night_audit_runs : "organization_id"
     properties ||--o{ notification_deliveries : "property_id"
     organizations ||--o{ notification_deliveries : "organization_id"
     users ||--o{ payments : "rejected_by"
@@ -711,7 +740,7 @@ erDiagram
 | `amenities` | catalog |
 | `audit_logs` | platform |
 | `billing_events` | *(no model)* |
-| `business_date_closures` | *(no model)* |
+| `business_date_closures` | folio |
 | `catalog_media` | catalog |
 | `folio_entries` | *(no model)* |
 | `folios` | *(no model)* |
@@ -726,6 +755,7 @@ erDiagram
 | `invoices` | folio |
 | `login_attempts` | platform |
 | `memberships` | platform |
+| `night_audit_runs` | folio |
 | `notification_deliveries` | *(no model)* |
 | `organizations` | platform |
 | `password_reset_tokens` | *(no model)* |
@@ -752,7 +782,7 @@ erDiagram
 | `tax_rules` | catalog |
 | `users` | *(no model)* |
 
-The tables marked *(no model)* have no Eloquent model yet: `billing_events`, `business_date_closures`, `folio_entries`, `folios`, `notification_deliveries`, `password_reset_tokens`, `property_amenities`, `reservation_room_nights`, `room_type_amenities`, `sessions`, `settings`, `subscription_invoices`, `subscriptions`, `users`.
+The tables marked *(no model)* have no Eloquent model yet: `billing_events`, `folio_entries`, `folios`, `notification_deliveries`, `password_reset_tokens`, `property_amenities`, `reservation_room_nights`, `room_type_amenities`, `sessions`, `settings`, `subscription_invoices`, `subscriptions`, `users`.
 <!-- END GENERATED -->
 
 ## Notes

@@ -779,15 +779,21 @@ Deps: P2-13 · Size: L · Status: todo
 - Acceptance: results match hand-calculated fixtures; report queries are index-backed (EXPLAIN reviewed in PR).
 
 ### P2-15 Staff management and activity feed
-Deps: P1-03 · Size: S · Status: in-progress
+Deps: P1-03 · Size: S · Status: done
 - Invite users, assign roles per property, view activity feed from the audit log.
 - Acceptance: invitation tokens expire; role changes audited.
-- **Plan (2026-12-17):**
-  - Single-module (`Platform`) implementation.
-  - Schema & model: `2026_11_04_000001_create_staff_invitations_table.php` (`staff_invitations`, storing `sha256` `token_hash` only — never plaintext tokens), tenant-scoped `StaffInvitation` model (`BelongsToTenant`), regenerate `docs/ERD.md`.
-  - Pure domain (`Platform/Domain/Staff/`): `InvitationStatus`, `StaffInvitationPolicy` (72h default TTL, exact expiry & reuse checks), domain exceptions.
-  - Contracts, actions, mail & service (`StaffManagementService`): `InviteStaffAction` (queues `StaffInvitationMail` via `NotificationDispatcher`, audits `staff.invitation.created`), `RevokeStaffInvitationAction`, `AcceptStaffInvitationAction` (rejects expired/revoked/used tokens, creates/links user, delegates membership grant to `AssignRole`), `QueryActivityFeedAction` (paginated, filterable tenant-scoped audit log viewer).
-  - HTTP API under `/api/platform/staff/*`, `/api/platform/activity-feed`, and public `/api/platform/invitations/accept` with FormRequests, RBAC (`users.invite`, `roles.assign`, `users.remove`, `audit.read`), rate limiting, and `en`/`id`/`zh` email i18n keys.
+  - **Closeout (2026-12-17):**
+    - **Deliverables**:
+      - **Schema & model**: migration `2026_11_04_000001_create_staff_invitations_table.php` (`staff_invitations`, storing only SHA-256 `token_hash` — plaintext tokens never persisted or logged), tenant-scoped Eloquent model `StaffInvitation` (`BelongsToTenant`, `$hidden = ['token_hash']`), regenerated `docs/ERD.md`.
+      - **Pure domain**: `InvitationStatus` (`pending`, `accepted`, `revoked`, `expired`), `StaffInvitationPolicy` (72h default TTL, 1–168h validation, email normalization, org-wide Owner scope check, exact expiry & reuse guards), and domain exceptions.
+      - **Contracts, mail & service**: `StaffManagementService`, `StaffRepository`, DTOs (`StaffInvitationDTO`, `IssuedInvitationDTO`, `StaffMemberDTO`, `ActivityFeedEntryDTO`), `EloquentStaffRepository`, `EloquentStaffManagementService` (delegates role grants/updates/revocations to P1-03's `AssignRole`/`RevokeRole` so every change is audited, queues localized `StaffInvitationMail` via `NotificationDispatcher`, serves cursor-paginated filterable `activityFeed()` from `audit_logs`), wired in `PlatformServiceProvider`.
+      - **Plan-gate fix**: `EnsureModuleEnabled::moduleOf()` exempts core `api/platform/*` routes from add-on module plan gating so every organization can manage staff, roles, and audit logs.
+      - **HTTP API & i18n**: `GET /api/platform/staff` (`roles.assign`), `GET/POST/DELETE /api/platform/staff/invitations` (`users.invite`), `POST /api/platform/staff/roles` (`roles.assign`), `DELETE /api/platform/staff/roles` (`users.remove`), `GET /api/platform/activity-feed` (`audit.read`, Owner-only), and public throttled `POST /api/platform/invitations/accept`, plus `email.staff_invitation_*` keys across `en`/`id`/`zh`.
+      - **Documentation**: `docs/RBAC.md` §8, `docs/ERD.md`.
+    - **Acceptance proof**:
+      - **Invitation tokens expire**: Covered by `tests/Unit/Platform/Domain/Staff/StaffInvitationPolicyTest.php` (exact boundary `now >= expiresAt` marks expired and throws `StaffInvitationException`), `tests/Feature/Platform/Staff/StaffManagementAndActivityFeedTest.php` (advancing frozen clock past TTL rejects acceptance with zero user created and lists invitation as `expired`; revoked and reused tokens also rejected), and `tests/Feature/Platform/Staff/StaffManagementApiTest.php` (422 refusal on expired token via public endpoint).
+      - **Role changes audited & activity feed**: Covered by `tests/Feature/Platform/Staff/StaffManagementAndActivityFeedTest.php` (plaintext token absent from DB and `audit_logs`, `StaffInvitationMail` queued, `staff.invitation.created`, `staff.invitation.accepted`, `member.role.assigned`, `member.role.changed` visible and filterable in `activityFeed()`) and `tests/Feature/Platform/Staff/StaffManagementApiTest.php` (403 forbidden for FrontDesk and Manager on `activity-feed`, 200 for Owner, 404/isolated cross-tenant checks).
+    - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 747/747 passed / 3410 assertions, including `ErdDocumentTest`, `TenantTableArchTest`, and all `tests/Arch` suites); `npm run lint` green (ESLint 0 warnings, i18n parity OK across `en`/`id`/`zh` 185 keys).
 
 ### P2-16 Legacy data import
 Deps: P2-07, P2-02 · Size: M · Status: todo

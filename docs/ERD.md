@@ -554,6 +554,20 @@ erDiagram
         datetime created_at
         datetime updated_at
     }
+    staff_invitations {
+        int id PK
+        ref organization_id FK
+        ref property_id FK
+        string email
+        string role
+        string token_hash UK
+        int invited_by FK
+        datetime expires_at
+        datetime accepted_at
+        datetime revoked_at
+        datetime created_at
+        datetime updated_at
+    }
     subscription_invoices {
         int id PK
         ref organization_id FK
@@ -727,6 +741,9 @@ erDiagram
     users ||--o{ settings : "updated_by"
     properties ||--o{ settings : "property_id"
     organizations ||--o{ settings : "organization_id"
+    users ||--o{ staff_invitations : "invited_by"
+    properties ||--o{ staff_invitations : "property_id"
+    organizations ||--o{ staff_invitations : "organization_id"
     subscriptions ||--o{ subscription_invoices : "subscription_id"
     organizations ||--o{ subscription_invoices : "organization_id"
     organizations ||--o{ subscriptions : "organization_id"
@@ -777,6 +794,7 @@ erDiagram
 | `room_units` | catalog |
 | `sessions` | *(no model)* |
 | `settings` | *(no model)* |
+| `staff_invitations` | platform |
 | `subscription_invoices` | *(no model)* |
 | `subscriptions` | *(no model)* |
 | `tax_rules` | catalog |

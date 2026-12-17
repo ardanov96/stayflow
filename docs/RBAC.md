@@ -96,3 +96,13 @@ Routes and endpoints enforce permissions using the `permission:<permission_name>
 | Forbidden access returns 403 and is logged | Implemented in `AuthorizePermission` middleware with `Log::warning()` and `Auditor::recordCustom('auth.forbidden', ...)`. Tested in `tests/Feature/Platform/Identity/AuthorizePermissionMiddlewareTest.php`. |
 | Policies & Gate integration | Registered in `PlatformServiceProvider::boot()`, tested in `AuthorizePermissionMiddlewareTest::it wires Gate::allows()`. |
 | Role management actions | `AssignRole` and `RevokeRole` actions tested in `tests/Feature/Platform/Identity/AssignAndRevokeRoleTest.php`. |
+
+## 8. Staff invitations and audit activity feed (P2-15)
+
+- **Invitations (`staff_invitations`)**:
+  - Created via `POST /api/platform/staff/invitations` (`permission:users.invite`).
+  - Only a SHA-256 hash (`token_hash`) is persisted; the plaintext token is emailed once via queued `StaffInvitationMail` (`NotificationDispatcher`, localized in `en`/`id`/`zh`) and is never written to the database, logs, or API responses.
+  - Tokens expire after a configurable TTL (default 72 hours, 1–168 hours). `StaffInvitationPolicy::assertAcceptable()` rejects expired, already-accepted, or revoked invitations on `POST /api/platform/invitations/accept`.
+  - Accepting a valid token creates/links the `User`, delegates membership creation to `AssignRole` (emitting `member.role.assigned`), marks the invitation accepted, and writes `staff.invitation.accepted` to `audit_logs`.
+- **Per-property role assignment**: `POST /api/platform/staff/roles` (`permission:roles.assign`) and `DELETE /api/platform/staff/roles` (`permission:users.remove`) delegate to `AssignRole` and `RevokeRole`, ensuring every role grant, change, and revocation is audited.
+- **Activity feed**: `GET /api/platform/activity-feed` (`permission:audit.read`, Owner-only) returns a cursor-paginated (`before_id`), tenant-scoped read-only stream of `audit_logs` filterable by `property_id`, `event`, `actor_id`, and `subject_type`.

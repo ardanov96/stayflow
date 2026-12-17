@@ -142,7 +142,11 @@
         "invoice_issued_subject": "Faktur :number dari :property",
         "invoice_issued_body": "Terlampir faktur :number dari :property.",
         "invoice_issued_total": "Total tagihan: :total · Sisa tagihan: :balance",
-        "invoice_issued_attachment_note": "Dokumen PDF faktur terlampir pada email ini sebagai arsip Anda."
+        "invoice_issued_attachment_note": "Dokumen PDF faktur terlampir pada email ini sebagai arsip Anda.",
+        "staff_invitation_subject": "Anda diundang bergabung ke :organization di Stayflow",
+        "staff_invitation_body": "Anda diundang untuk bergabung ke :organization dengan peran :role.",
+        "staff_invitation_cta": "Terima undangan",
+        "staff_invitation_expiry": "Undangan ini kedaluwarsa pada :expires_at."
     },
     "invoice": {
         "title": "Faktur",

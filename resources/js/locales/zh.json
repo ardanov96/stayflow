@@ -142,7 +142,11 @@
         "invoice_issued_subject": "来自 :property 的发票 :number",
         "invoice_issued_body": "请查收附件中来自 :property 的发票 :number。",
         "invoice_issued_total": "应付总额：:total · 待付余额：:balance",
-        "invoice_issued_attachment_note": "PDF 格式发票已附于本邮件中供您留存。"
+        "invoice_issued_attachment_note": "PDF 格式发票已附于本邮件中供您留存。",
+        "staff_invitation_subject": "您受邀加入 Stayflow 上的 :organization",
+        "staff_invitation_body": "您受邀以 :role 角色加入 :organization。",
+        "staff_invitation_cta": "接受邀请",
+        "staff_invitation_expiry": "此邀请将于 :expires_at 过期。"
     },
     "invoice": {
         "title": "发票",

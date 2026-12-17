@@ -87,6 +87,12 @@ final class EnsureModuleEnabled
 
         $module = $segments[$position + 1] ?? null;
 
-        return is_string($module) && $module !== '' ? $module : null;
+        // Core platform endpoints (staff, roles, audit feed, billing) are
+        // available across every plan and are not gated as add-on modules.
+        if (! is_string($module) || $module === '' || $module === 'platform') {
+            return null;
+        }
+
+        return $module;
     }
 }

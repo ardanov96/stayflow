@@ -19,6 +19,8 @@ use App\Modules\Platform\Contracts\MediaStorage;
 use App\Modules\Platform\Contracts\NotificationDeliveryLog;
 use App\Modules\Platform\Contracts\OrganizationContext;
 use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Contracts\StaffManagementService;
+use App\Modules\Platform\Contracts\StaffRepository;
 use App\Modules\Platform\Contracts\SubscriptionRepository;
 use App\Modules\Platform\Domain\Identity\Permission;
 use App\Modules\Platform\Infrastructure\AuditLog\EloquentAuditor;
@@ -40,6 +42,8 @@ use App\Modules\Platform\Infrastructure\Media\FilesystemMediaStorage;
 use App\Modules\Platform\Infrastructure\Notifications\EloquentNotificationDeliveryLog;
 use App\Modules\Platform\Infrastructure\Notifications\MailNotificationChannel;
 use App\Modules\Platform\Infrastructure\Settings\EloquentSettings;
+use App\Modules\Platform\Infrastructure\Staff\EloquentStaffManagementService;
+use App\Modules\Platform\Infrastructure\Staff\EloquentStaffRepository;
 use App\Modules\Platform\Infrastructure\Subscriptions\EloquentSubscriptionRepository;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -112,6 +116,11 @@ final class PlatformServiceProvider extends ServiceProvider
         // P1-13 (Settings): the typed settings of the organization and
         // of its properties.
         $this->app->singleton(Settings::class, EloquentSettings::class);
+
+        // P2-15 (Staff management and activity feed): invitations, role assignments,
+        // and tenant-scoped read-only audit log feed.
+        $this->app->singleton(StaffRepository::class, EloquentStaffRepository::class);
+        $this->app->singleton(StaffManagementService::class, EloquentStaffManagementService::class);
 
         $this->app->singleton(BillingGatewaySelector::class, fn (): BillingGatewaySelector => new BillingGatewaySelector([
             'xendit' => new XenditBillingGateway,

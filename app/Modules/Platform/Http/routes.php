@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Platform\Http\Controllers\BillingWebhookController;
 use App\Modules\Platform\Http\Controllers\HealthCheckController;
 use App\Modules\Platform\Http\Controllers\MediaDownloadController;
+use App\Modules\Platform\Http\Controllers\StaffManagementController;
 use App\Modules\Platform\Infrastructure\Notifications\PostmarkWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -66,3 +67,44 @@ Route::get('media/private/{path}', MediaDownloadController::class)
     ->middleware('signed')
     ->where('path', '.*')
     ->name('platform.media.private');
+
+/*
+|--------------------------------------------------------------------------
+| Staff management and audit activity feed (task P2-15)
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('api/platform')->middleware(['web', 'throttle:10,1'])->group(function (): void {
+    Route::post('/invitations/accept', [StaffManagementController::class, 'acceptInvitation'])
+        ->name('platform.invitations.accept');
+});
+
+Route::prefix('api/platform')->middleware(['web', 'auth', 'throttle:60,1'])->group(function (): void {
+    Route::get('/staff', [StaffManagementController::class, 'indexStaff'])
+        ->middleware('permission:roles.assign')
+        ->name('platform.staff.index');
+
+    Route::get('/staff/invitations', [StaffManagementController::class, 'indexInvitations'])
+        ->middleware('permission:users.invite')
+        ->name('platform.staff.invitations.index');
+
+    Route::post('/staff/invitations', [StaffManagementController::class, 'invite'])
+        ->middleware('permission:users.invite')
+        ->name('platform.staff.invitations.store');
+
+    Route::delete('/staff/invitations/{id}', [StaffManagementController::class, 'revokeInvitation'])
+        ->middleware('permission:users.invite')
+        ->name('platform.staff.invitations.destroy');
+
+    Route::post('/staff/roles', [StaffManagementController::class, 'assignRole'])
+        ->middleware('permission:roles.assign')
+        ->name('platform.staff.roles.assign');
+
+    Route::delete('/staff/roles', [StaffManagementController::class, 'revokeRole'])
+        ->middleware('permission:users.remove')
+        ->name('platform.staff.roles.revoke');
+
+    Route::get('/activity-feed', [StaffManagementController::class, 'activityFeed'])
+        ->middleware('permission:audit.read')
+        ->name('platform.activity_feed.index');
+});

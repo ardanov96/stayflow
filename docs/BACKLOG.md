@@ -734,9 +734,14 @@ Deps: P2-09 · Size: M · Status: done
     - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 722/722 passed / 3173 assertions, including `ErdDocumentTest`, `TenantTableArchTest`, `FolioPropertyTest`, and all `tests/Arch` suites).
 
 ### P2-12 Housekeeping board
-Deps: P2-08 · Size: M · Status: todo
+Deps: P2-08 · Size: M · Status: in-progress
 - Room states, tasks, assignment, mobile-friendly view, out-of-order ranges that reduce availability through the Inventory contract.
 - Acceptance: marking out-of-order blocks inventory and emits `InventoryChanged`.
+- **Plan (2026-12-17):**
+  - Multi-module seams (stated reasons): (1) `Inventory` — emit `InventoryChanged` (`ShouldDispatchAfterCommit`) in `BlockInventoryAction` and `UnblockInventoryAction`; (2) `Catalog` — expose `occupancyState` on `RoomUnitDTO` plus `getRoomUnit()` and `getRoomUnitsForProperty()` on `CatalogService`; (3) composition-root bridge `App\Support\Bridges\InventoryRoomBlocker` bound in `AppServiceProvider` implementing `Housekeeping\Contracts\RoomInventoryBlocker` via `InventoryService::block()`/`unblock()` so `Housekeeping` never imports `Inventory` directly (`ModuleBoundariesTest` stays green).
+  - Schema & models: `2026_11_02_000001_create_housekeeping_tables.php` (`housekeeping_tasks`, `room_out_of_order_ranges`), Eloquent models using `BelongsToTenant`, regenerate `docs/ERD.md`.
+  - Pure domain + actions + service (`HousekeepingService`, `HousekeepingServiceProvider`): room cleanliness updates, task create/assign/transition, out-of-order mark/release with overlap guard and inventory blocking, property board read model, audit entries.
+  - HTTP API (`/api/housekeeping/*`) with RBAC (`housekeeping.read` / `housekeeping.manage`), rate limits, FormRequests, plus mobile-friendly Inertia/Vue 3 view (`resources/js/Pages/Housekeeping/Board.vue`) with `en`/`id`/`zh` i18n keys.
 
 ### P2-13 Night audit and business date close
 Deps: P2-09 · Size: M · Status: todo

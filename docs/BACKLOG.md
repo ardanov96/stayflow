@@ -796,13 +796,22 @@ Deps: P1-03 · Size: S · Status: done
     - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 747/747 passed / 3410 assertions, including `ErdDocumentTest`, `TenantTableArchTest`, and all `tests/Arch` suites); `npm run lint` green (ESLint 0 warnings, i18n parity OK across `en`/`id`/`zh` 185 keys).
 
 ### P2-16 Legacy data import
-Deps: P2-07, P2-02 · Size: M · Status: in-progress
+Deps: P2-07, P2-02 · Size: M · Status: done
 - CSV import for room types, rate plans, guests, future reservations; dry-run with error report; idempotent re-import. **Per OQ-04:** pilot currently uses manual processes, so a generic CSV template is sufficient — no custom parser required.
 - Acceptance: imports 10k rows within a documented time on staging; a bad row never partially applies a reservation.
-- **Plan (2026-12-17):**
-  - Generic CSV import engine in `Platform` (`ImportEntityType`, `CsvStreamReader` O(1) memory generator, `ImportRowValidator`, `ImportIdempotencyKey`, `LegacyImportService`, `ImportReportDTO`) declaring inverted port `LegacyImportTarget` bound at composition root (`App\Support\Bridges\Import\StayflowLegacyImportTarget`) so `Platform` imports zero sibling modules (`ModuleBoundariesTest` stays green).
-  - Chunked idempotent upsert for `room_types` `(property_id, code)`, `rate_plans` `(property_id, code)`, and `guests` (`email_normalized` / `phone_e164` in 500-row chunks for fast 10k-row throughput); atomic per-row transactional import for future `reservations` strictly via `ReservationService::create()` with deterministic idempotency keys (guarantees bad rows never partially apply a reservation or leak inventory).
-  - HTTP API under `/api/platform/imports/*` (`permission:settings.manage`, template downloads, dry-run & live CSV upload) + CLI command `php artisan stayflow:import`, docs in `docs/IMPORT.md`, unit/feature/API tests including 10k-row benchmark.
+  - **Closeout (2026-12-17):**
+    - **Deliverables**:
+      - **Pure domain (`Platform/Domain/Import/`)**: `ImportEntityType` (`room_types`, `rate_plans`, `guests`, `reservations`, with downloadable generic CSV templates per OQ-04), `CsvStreamReader` (O(1)-memory `fgetcsv` generator with UTF-8 BOM stripping and required-column checks), `ImportRowValidator`, `ImportRowError`, `ImportIdempotencyKey` (`<= 64` chars deterministic key for reservation replay), and `ImportValidationException`.
+      - **Contracts & composition-root bridge**: `LegacyImportService`, `LegacyImportTarget` (inverted port so `Platform` imports zero sibling modules per `ModuleBoundariesTest`), `ImportReportDTO`, `EloquentLegacyImportService` (500-row chunked streaming, bounded error report, audit log `platform.import.completed` with zero PII), and `App\Support\Bridges\Import\StayflowLegacyImportTarget` (bound in `AppServiceProvider`):
+        - Chunked idempotent upserts for `room_types` `(property_id, code)`, `rate_plans` `(property_id, code)`, and `guests` (`email_normalized` / `phone_e164` within `organization_id`).
+        - Atomic per-row transactional import for future `reservations` strictly through `ReservationService::create()` (`InventoryService::hold()` + `commitHold()`), with `InventoryService::quote()` validation during dry-run.
+      - **HTTP API & CLI**: `GET /api/platform/imports/templates/{entityType}` and `POST /api/platform/imports/{entityType}` (`permission:settings.manage`, `throttle:30,1`, accepts `.csv` upload or raw CSV text + `dry_run`), plus `php artisan stayflow:import {entity} {property_id} {file} --org=<id> [--dry-run]`.
+      - **Documentation**: `docs/IMPORT.md`.
+    - **Acceptance proof**:
+      - **Imports 10k rows within a documented time**: Covered by `tests/Feature/Platform/Import/LegacyDataImportTest.php` — generates and imports 10,000 guest rows via 500-row chunked streaming well under the 15s budget (`errorCount = 0`, `createdCount = 10,000`), and confirms idempotent dry-run re-import classifies all 10,000 rows as updates (`createdCount = 0`). Budget and CLI workflow documented in `docs/IMPORT.md`.
+      - **A bad row never partially applies a reservation**: Covered by `tests/Feature/Platform/Import/LegacyDataImportTest.php` — mixed CSV containing 1 valid reservation + 1 overbooked reservation + 1 unknown `room_type_code` + 1 invalid date range commits only the valid booking; the failed overbooked row rolls back completely (zero orphan reservation, zero orphan guest, zero leaked `held_units`), and re-importing skips the existing reservation idempotently.
+      - **Dry-run, templates, RBAC & tenancy**: Covered by `tests/Unit/Platform/Domain/Import/LegacyImportValidatorTest.php` and `tests/Feature/Platform/Import/LegacyImportApiTest.php` (403 forbidden for FrontDesk, 200 CSV template download, dry-run & live uploaded `.csv` import, 404 cross-tenant property refusal).
+    - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 755/755 passed / 3484 assertions, including `ErdDocumentTest`, `TenantTableArchTest`, and all `tests/Arch` suites).
 
 ### P2-17 PMS alpha readiness
 Deps: P2-03, P2-04, P2-06, P2-08, P2-10, P2-12, P2-14 · Size: M · Status: todo · Gate: M2

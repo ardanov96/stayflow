@@ -12,6 +12,7 @@ use App\Modules\Reservations\Contracts\DTOs\TapeChartDTO;
 use App\Modules\Reservations\Contracts\TapeChartService;
 use App\Modules\Reservations\Domain\Exceptions\TapeChartPropertyNotFoundException;
 use App\Modules\Reservations\Infrastructure\Models\Reservation;
+use App\Modules\Reservations\Infrastructure\Models\ReservationRoom;
 use App\Support\Date\PropertyClock;
 use App\Support\Date\StayDate;
 use InvalidArgumentException;
@@ -175,6 +176,10 @@ final readonly class EloquentTapeChartService implements TapeChartService
             }
 
             foreach ($model->rooms as $room) {
+                if (! $room instanceof ReservationRoom) {
+                    continue;
+                }
+
                 $item = [
                     'reservation_id' => (int) $model->id,
                     'code' => (string) $model->code,

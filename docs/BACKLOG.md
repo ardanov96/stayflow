@@ -774,9 +774,15 @@ Deps: P2-09 · Size: M · Status: done
     - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 740/740 passed / 3350 assertions, including `ErdDocumentTest`, `TenantTableArchTest`, and all `tests/Arch` suites).
 
 ### P2-14 Reports
-Deps: P2-13 · Size: L · Status: todo
+Deps: P2-13 · Size: L · Status: in-progress
 - Occupancy, ADR, RevPAR, revenue by source/rate plan, arrivals/departures, in-house, cancellations; CSV export; formulas per `docs/DOMAIN_MODEL.md` §4.
 - Acceptance: results match hand-calculated fixtures; report queries are index-backed (EXPLAIN reviewed in PR).
+  - **Plan (2026-12-17):**
+    - Add backward-compatible composite reporting indexes migration (`2026_11_05_000001_add_reporting_indexes.php`) on `reservations`, `folios`, `folio_entries`, and `reservation_events`; add `'reporting'` to `config/plans.php` `pms.modules`; replace the broken self-dependency placeholder for `Reporting` in `tests/Arch/ModuleBoundariesTest.php` with an explicit rule forbidding sibling Eloquent model and mutating action imports.
+    - Build pure `Reporting/Domain` (`ReportDateRange`, `KpiMetrics`, `KpiCalculator` using integer minor units + `HALF_EVEN` rounding with zero floats, `CsvReportExporter` with CSV formula injection sanitization).
+    - Build read-only `Reporting/Infrastructure/Queries` (`PropertyKpiQuery`, `RevenueBreakdownQuery`, `OperationalListsQuery`), `Reporting/Contracts` DTOs & `ReportingService`, and `ReportingServiceProvider`.
+    - Build `Reporting/Http` endpoints under `/api/reporting/properties/{propertyId}/*` (`kpi`, `revenue`, `arrivals`, `departures`, `in-house`, `cancellations`) supporting JSON and CSV exports behind `permission:reports.read` and `throttle:30,1`.
+    - Add unit, feature, API, and automated `EXPLAIN QUERY PLAN` tests + `docs/REPORTING.md`.
 
 ### P2-15 Staff management and activity feed
 Deps: P1-03 · Size: S · Status: done

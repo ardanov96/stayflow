@@ -40,7 +40,7 @@ final class InvoiceSummaryBuilder
 
             match ($entry->type) {
                 FolioEntryType::Charge, FolioEntryType::Adjustment, FolioEntryType::Reversal => $subtotal = $subtotal->plus($entry->amount),
-                FolioEntryType::Payment, FolioEntryType::Refund => $paymentsSigned = $paymentsSigned->plus($entry->amount),
+                FolioEntryType::Payment, FolioEntryType::Deposit, FolioEntryType::Refund => $paymentsSigned = $paymentsSigned->plus($entry->amount),
                 FolioEntryType::Tax => $this->accumulateTax(
                     entry: $entry,
                     currency: $currency,

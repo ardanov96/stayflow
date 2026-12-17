@@ -6,6 +6,7 @@ namespace App\Modules\Folio\Domain;
 
 use App\Modules\Folio\Domain\Exceptions\ClosedBusinessDateException;
 use App\Modules\Folio\Domain\Exceptions\ClosedFolioException;
+use App\Modules\Folio\Domain\Exceptions\PaymentRuleViolationException;
 use App\Modules\Folio\Domain\Exceptions\UnbalancedFolioException;
 use App\Support\Money\Money;
 use InvalidArgumentException;
@@ -148,6 +149,10 @@ final class Folio
         ?string $source = null,
         ?int $actorId = null,
     ): FolioEntry {
+        if (! $amount->isPositive()) {
+            throw PaymentRuleViolationException::invalidAmount($amount->amountMinor);
+        }
+
         return $this->append(
             FolioEntryType::Payment,
             $amount->negate(),
@@ -160,16 +165,20 @@ final class Folio
     }
 
     /**
-     * What is given back to the guest. It lowers the balance.
+     * An advance deposit collected from the guest. It lowers the balance.
      */
-    public function postRefund(
+    public function postDeposit(
         Money $amount,
         string $businessDate,
         ?string $source = null,
         ?int $actorId = null,
     ): FolioEntry {
+        if (! $amount->isPositive()) {
+            throw PaymentRuleViolationException::invalidAmount($amount->amountMinor);
+        }
+
         return $this->append(
-            FolioEntryType::Refund,
+            FolioEntryType::Deposit,
             $amount->negate(),
             $businessDate,
             null,
@@ -177,6 +186,175 @@ final class Folio
             null,
             $actorId,
         );
+    }
+
+    /**
+     * What is given back to the guest. Returning collected funds reduces net
+     * payments and raises the folio balance toward zero.
+     */
+    public function postRefund(
+        Money $amount,
+        string $businessDate,
+        ?string $source = null,
+        ?int $actorId = null,
+    ): FolioEntry {
+        if (! $amount->isPositive()) {
+            throw PaymentRuleViolationException::invalidAmount($amount->amountMinor);
+        }
+
+        return $this->append(
+            FolioEntryType::Refund,
+            $amount,
+            $businessDate,
+            null,
+            $source,
+            null,
+            $actorId,
+        );
+    }
+
+    /**
+     * Net charges on the folio (charges, taxes, adjustments, and reversals).
+     */
+    public function totalCharges(): Money
+    {
+        $total = Money::zero($this->currency);
+
+        foreach ($this->entries as $entry) {
+            if (in_array($entry->type, [
+                FolioEntryType::Charge,
+                FolioEntryType::Tax,
+                FolioEntryType::Adjustment,
+                FolioEntryType::Reversal,
+            ], true)) {
+                $total = $total->plus($entry->amount);
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * Net funds currently held from the guest (payments + deposits - refunds).
+     */
+    public function netPaid(): Money
+    {
+        $signed = Money::zero($this->currency);
+
+        foreach ($this->entries as $entry) {
+            if (in_array($entry->type, [
+                FolioEntryType::Payment,
+                FolioEntryType::Deposit,
+                FolioEntryType::Refund,
+            ], true)) {
+                $signed = $signed->plus($entry->amount);
+            }
+        }
+
+        return $signed->negate();
+    }
+
+    /**
+     * Validate that a regular staff payment respects folio rules:
+     * folio is open, amount is strictly positive, and payment does not exceed
+     * the current outstanding balance.
+     */
+    public function assertCanAcceptPayment(Money $amount): void
+    {
+        if (! $this->status->acceptsEntries()) {
+            throw ClosedFolioException::forFolio($this->id ?? 0);
+        }
+
+        if ($amount->getCurrency()->getCurrencyCode() !== $this->currency) {
+            throw UnbalancedFolioException::currencyMismatch($this->currency, $amount->getCurrency()->getCurrencyCode());
+        }
+
+        if (! $amount->isPositive()) {
+            throw PaymentRuleViolationException::invalidAmount($amount->amountMinor);
+        }
+
+        $outstandingMinor = max(0, $this->balance->amountMinor);
+
+        if ($amount->amountMinor > $outstandingMinor) {
+            throw PaymentRuleViolationException::paymentExceedsBalance(
+                $amount->amountMinor,
+                $outstandingMinor,
+                $this->currency,
+            );
+        }
+    }
+
+    /**
+     * Validate that an advance deposit respects folio rules:
+     * folio is open, amount is strictly positive, and cumulative collected funds
+     * do not exceed the stay/folio cap when a stay total or charges exist.
+     */
+    public function assertCanAcceptDeposit(Money $amount, ?Money $reservationTotal = null): void
+    {
+        if (! $this->status->acceptsEntries()) {
+            throw ClosedFolioException::forFolio($this->id ?? 0);
+        }
+
+        if ($amount->getCurrency()->getCurrencyCode() !== $this->currency) {
+            throw UnbalancedFolioException::currencyMismatch($this->currency, $amount->getCurrency()->getCurrencyCode());
+        }
+
+        if (! $amount->isPositive()) {
+            throw PaymentRuleViolationException::invalidAmount($amount->amountMinor);
+        }
+
+        if ($reservationTotal !== null && $reservationTotal->getCurrency()->getCurrencyCode() !== $this->currency) {
+            throw UnbalancedFolioException::currencyMismatch(
+                $this->currency,
+                $reservationTotal->getCurrency()->getCurrencyCode(),
+            );
+        }
+
+        $chargesMinor = max(0, $this->totalCharges()->amountMinor);
+        $reservationMinor = $reservationTotal !== null ? max(0, $reservationTotal->amountMinor) : 0;
+        $limitMinor = max($chargesMinor, $reservationMinor);
+
+        if ($limitMinor > 0) {
+            $attemptedPaidMinor = $this->netPaid()->plus($amount)->amountMinor;
+
+            if ($attemptedPaidMinor > $limitMinor) {
+                throw PaymentRuleViolationException::depositExceedsLimit(
+                    $attemptedPaidMinor,
+                    $limitMinor,
+                    $this->currency,
+                );
+            }
+        }
+    }
+
+    /**
+     * Validate that a refund respects folio rules:
+     * folio is open, amount is strictly positive, and refund does not exceed
+     * net collected funds on the folio.
+     */
+    public function assertCanRefund(Money $amount): void
+    {
+        if (! $this->status->acceptsEntries()) {
+            throw ClosedFolioException::forFolio($this->id ?? 0);
+        }
+
+        if ($amount->getCurrency()->getCurrencyCode() !== $this->currency) {
+            throw UnbalancedFolioException::currencyMismatch($this->currency, $amount->getCurrency()->getCurrencyCode());
+        }
+
+        if (! $amount->isPositive()) {
+            throw PaymentRuleViolationException::invalidAmount($amount->amountMinor);
+        }
+
+        $netPaidMinor = max(0, $this->netPaid()->amountMinor);
+
+        if ($amount->amountMinor > $netPaidMinor) {
+            throw PaymentRuleViolationException::refundExceedsPaidAmount(
+                $amount->amountMinor,
+                $netPaidMinor,
+                $this->currency,
+            );
+        }
     }
 
     /**

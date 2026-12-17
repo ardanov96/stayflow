@@ -18,7 +18,10 @@ enum FolioEntryType: string
     /** What the guest paid. It lowers the balance. */
     case Payment = 'payment';
 
-    /** What is given back to the guest. It lowers the balance. */
+    /** Advance deposit collected from the guest. It lowers the balance. */
+    case Deposit = 'deposit';
+
+    /** What is given back to the guest. It raises the balance toward zero. */
     case Refund = 'refund';
 
     /** A correction, in either direction. */
@@ -33,8 +36,8 @@ enum FolioEntryType: string
     public function lowersTheBalance(): bool
     {
         return match ($this) {
-            self::Charge, self::Tax => false,
-            self::Payment, self::Refund, self::Reversal => true,
+            self::Charge, self::Tax, self::Refund => false,
+            self::Payment, self::Deposit, self::Reversal => true,
             self::Adjustment => false,
         };
     }

@@ -633,9 +633,13 @@ Deps: P2-02 · Size: M · Status: done
     - **Verification**: `vendor/bin/pest --testsuite=Unit,Feature,Arch` 612/612 passed (2505 assertions), `vendor/bin/pest --testsuite=Concurrency` 9/9 passed, `vendor/bin/phpstan analyse` 0 errors, `vendor/bin/pint --test` clean.
 
 ### P2-06 Tape chart UI
-Deps: P2-05 · Size: L · Status: todo
+Deps: P2-05 · Size: L · Status: in-progress
 - Virtualized grid by room/date, drag to move/extend, quick create, status colors, keyboard accessible, responsive for tablet.
 - Acceptance: stays usable with 100 rooms × 60 days; E2E tests for create/move/extend; accessibility checks pass.
+  - **Plan (2026-12-17):**
+    - Add read-only Tape Chart query service & endpoint `GET /api/reservations/properties/{propertyId}/tape-chart?start_date=&end_date=` (`permission:reservations.read`, max 60-day window) plus Inertia page `GET /tape-chart` (`TapeChartPageController`), and clean 404/422 error responses in `ReservationController` for domain refusals during tape-chart actions.
+    - Build virtualized, keyboard-accessible, tablet-responsive Vue 3 Tape Chart UI (`resources/js/Pages/TapeChart/Index.vue` + pure virtualizer/geometry helpers in `resources/js/lib/tapeChart.js`) supporting 100+ rooms × 60 days via windowed row/column virtualization, drag-to-move, drag-to-extend, keyboard move/extend modal (`<dialog>` per Modern Web Guidance), quick-create reservation dialog, status color + icon coding, and unassigned bookings tray; add `en`/`id`/`zh` i18n keys and link in `Sidebar.vue`.
+    - Add PHP feature/API tests (including 100 rooms × 60 days dataset performance & cross-tenant/RBAC checks), Node unit tests for `resources/js/lib/tapeChart.js`, and Playwright E2E + accessibility tests (`e2e/tape-chart.spec.js`), plus `docs/TAPE_CHART.md`.
 
 ### P2-07 Guest profiles (PMS)
 Deps: P1-06 · Size: M · Status: done

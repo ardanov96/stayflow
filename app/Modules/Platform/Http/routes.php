@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Platform\Http\Controllers\BillingWebhookController;
 use App\Modules\Platform\Http\Controllers\HealthCheckController;
+use App\Modules\Platform\Http\Controllers\LegacyImportController;
 use App\Modules\Platform\Http\Controllers\MediaDownloadController;
 use App\Modules\Platform\Http\Controllers\StaffManagementController;
 use App\Modules\Platform\Infrastructure\Notifications\PostmarkWebhookController;
@@ -107,4 +108,20 @@ Route::prefix('api/platform')->middleware(['web', 'auth', 'throttle:60,1'])->gro
     Route::get('/activity-feed', [StaffManagementController::class, 'activityFeed'])
         ->middleware('permission:audit.read')
         ->name('platform.activity_feed.index');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Legacy CSV data import (task P2-16, OQ-04)
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('api/platform/imports')->middleware(['web', 'auth', 'throttle:30,1'])->group(function (): void {
+    Route::get('/templates/{entityType}', [LegacyImportController::class, 'template'])
+        ->middleware('permission:settings.manage')
+        ->name('platform.imports.template');
+
+    Route::post('/{entityType}', [LegacyImportController::class, 'import'])
+        ->middleware('permission:settings.manage')
+        ->name('platform.imports.run');
 });

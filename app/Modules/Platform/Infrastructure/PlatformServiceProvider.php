@@ -15,6 +15,7 @@ use App\Modules\Platform\Application\Identity\Ports\UserIdentityGateway;
 use App\Modules\Platform\Application\Notifications\NotificationDispatcher;
 use App\Modules\Platform\Application\OrganizationContextManager;
 use App\Modules\Platform\Cache\TenantCache;
+use App\Modules\Platform\Contracts\LegacyImportService;
 use App\Modules\Platform\Contracts\MediaStorage;
 use App\Modules\Platform\Contracts\NotificationDeliveryLog;
 use App\Modules\Platform\Contracts\OrganizationContext;
@@ -33,11 +34,13 @@ use App\Modules\Platform\Infrastructure\Console\Commands\DeployRollbackCommand;
 use App\Modules\Platform\Infrastructure\Console\Commands\DeployStatusCommand;
 use App\Modules\Platform\Infrastructure\Console\Commands\DeployVerifyCommand;
 use App\Modules\Platform\Infrastructure\Console\Commands\GenerateErdCommand;
+use App\Modules\Platform\Infrastructure\Console\Commands\LegacyImportCommand;
 use App\Modules\Platform\Infrastructure\Identity\Adapters\EloquentLoginAttemptRecorder;
 use App\Modules\Platform\Infrastructure\Identity\Adapters\EloquentUserIdentityGateway;
 use App\Modules\Platform\Infrastructure\Identity\Adapters\Google2faTotpGenerator;
 use App\Modules\Platform\Infrastructure\Identity\Adapters\LaravelAuthMailer;
 use App\Modules\Platform\Infrastructure\Identity\EloquentRoleChecker;
+use App\Modules\Platform\Infrastructure\Import\EloquentLegacyImportService;
 use App\Modules\Platform\Infrastructure\Media\FilesystemMediaStorage;
 use App\Modules\Platform\Infrastructure\Notifications\EloquentNotificationDeliveryLog;
 use App\Modules\Platform\Infrastructure\Notifications\MailNotificationChannel;
@@ -122,6 +125,10 @@ final class PlatformServiceProvider extends ServiceProvider
         $this->app->singleton(StaffRepository::class, EloquentStaffRepository::class);
         $this->app->singleton(StaffManagementService::class, EloquentStaffManagementService::class);
 
+        // P2-16 (Legacy data import): streaming CSV templates, dry-run validator,
+        // and idempotent chunked import orchestrator.
+        $this->app->singleton(LegacyImportService::class, EloquentLegacyImportService::class);
+
         $this->app->singleton(BillingGatewaySelector::class, fn (): BillingGatewaySelector => new BillingGatewaySelector([
             'xendit' => new XenditBillingGateway,
             'midtrans' => new MidtransBillingGateway,
@@ -163,6 +170,7 @@ final class PlatformServiceProvider extends ServiceProvider
             DeployStatusCommand::class,
             DeployPruneCommand::class,
             GenerateErdCommand::class,
+            LegacyImportCommand::class,
         ]);
 
         // Wire Laravel Gate to RoleChecker for all known Permission cases

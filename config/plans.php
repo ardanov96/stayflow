@@ -23,7 +23,7 @@ return [
 
         'pms' => [
             'label' => 'PMS',
-            'modules' => ['catalog', 'inventory', 'reservations', 'folio', 'housekeeping'],
+            'modules' => ['catalog', 'inventory', 'reservations', 'folio', 'housekeeping', 'reporting'],
             'features' => ['reports', 'night_audit', 'import'],
         ],
 

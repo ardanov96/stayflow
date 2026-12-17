@@ -78,6 +78,27 @@ foreach ([
         ->not->toUse($deny);
 }
 
-arch('Reporting must not depend on itself')
+// Reporting is the only module allowed dedicated read-only queries across tables
+// (docs/ARCHITECTURE.md §3), but it must never import sibling Eloquent models or
+// mutating Application actions.
+arch('Reporting must not import sibling Eloquent models or mutating actions')
     ->expect('App\\Modules\\Reporting')
-    ->not->toUse(['App\\Modules\\Reporting']);
+    ->not->toUse([
+        'App\\Modules\\Platform\\Infrastructure\\Models',
+        'App\\Modules\\Catalog\\Infrastructure\\Models',
+        'App\\Modules\\Inventory\\Infrastructure\\Models',
+        'App\\Modules\\Reservations\\Infrastructure\\Models',
+        'App\\Modules\\Folio\\Infrastructure\\Models',
+        'App\\Modules\\Housekeeping\\Infrastructure\\Models',
+        'App\\Modules\\Payments\\Infrastructure\\Models',
+        'App\\Modules\\Distribution\\Infrastructure\\Models',
+        'App\\Modules\\BookingEngine\\Infrastructure\\Models',
+        'App\\Modules\\Guests\\Infrastructure\\Models',
+        'App\\Modules\\Plugins\\Infrastructure\\Models',
+        'App\\Modules\\Notifications\\Infrastructure\\Models',
+        'App\\Modules\\Catalog\\Application\\Actions',
+        'App\\Modules\\Inventory\\Application\\Actions',
+        'App\\Modules\\Reservations\\Application\\Actions',
+        'App\\Modules\\Folio\\Application\\Actions',
+        'App\\Modules\\Housekeeping\\Application\\Actions',
+    ]);

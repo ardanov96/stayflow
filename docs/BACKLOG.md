@@ -796,9 +796,13 @@ Deps: P1-03 · Size: S · Status: done
     - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 747/747 passed / 3410 assertions, including `ErdDocumentTest`, `TenantTableArchTest`, and all `tests/Arch` suites); `npm run lint` green (ESLint 0 warnings, i18n parity OK across `en`/`id`/`zh` 185 keys).
 
 ### P2-16 Legacy data import
-Deps: P2-07, P2-02 · Size: M · Status: todo
+Deps: P2-07, P2-02 · Size: M · Status: in-progress
 - CSV import for room types, rate plans, guests, future reservations; dry-run with error report; idempotent re-import. **Per OQ-04:** pilot currently uses manual processes, so a generic CSV template is sufficient — no custom parser required.
 - Acceptance: imports 10k rows within a documented time on staging; a bad row never partially applies a reservation.
+- **Plan (2026-12-17):**
+  - Generic CSV import engine in `Platform` (`ImportEntityType`, `CsvStreamReader` O(1) memory generator, `ImportRowValidator`, `ImportIdempotencyKey`, `LegacyImportService`, `ImportReportDTO`) declaring inverted port `LegacyImportTarget` bound at composition root (`App\Support\Bridges\Import\StayflowLegacyImportTarget`) so `Platform` imports zero sibling modules (`ModuleBoundariesTest` stays green).
+  - Chunked idempotent upsert for `room_types` `(property_id, code)`, `rate_plans` `(property_id, code)`, and `guests` (`email_normalized` / `phone_e164` in 500-row chunks for fast 10k-row throughput); atomic per-row transactional import for future `reservations` strictly via `ReservationService::create()` with deterministic idempotency keys (guarantees bad rows never partially apply a reservation or leak inventory).
+  - HTTP API under `/api/platform/imports/*` (`permission:settings.manage`, template downloads, dry-run & live CSV upload) + CLI command `php artisan stayflow:import`, docs in `docs/IMPORT.md`, unit/feature/API tests including 10k-row benchmark.
 
 ### P2-17 PMS alpha readiness
 Deps: P2-03, P2-04, P2-06, P2-08, P2-10, P2-12, P2-14 · Size: M · Status: todo · Gate: M2

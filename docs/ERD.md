@@ -281,6 +281,18 @@ erDiagram
         string idempotency_key UK
         datetime created_at
         datetime updated_at
+        string kind
+        ref folio_entry_id FK
+        ref original_payment_id FK
+        date business_date
+        string reference
+        string notes
+        int recorded_by FK
+        int approved_by FK
+        datetime approved_at
+        int rejected_by FK
+        datetime rejected_at
+        string rejection_reason
     }
     properties {
         int id PK
@@ -587,8 +599,13 @@ erDiagram
     users ||--o{ memberships : "user_id"
     properties ||--o{ notification_deliveries : "property_id"
     organizations ||--o{ notification_deliveries : "organization_id"
-    folios ||--o{ payments : "folio_id"
+    users ||--o{ payments : "rejected_by"
+    users ||--o{ payments : "approved_by"
+    users ||--o{ payments : "recorded_by"
+    payments ||--o{ payments : "original_payment_id"
+    folio_entries ||--o{ payments : "folio_entry_id"
     organizations ||--o{ payments : "organization_id"
+    folios ||--o{ payments : "folio_id"
     organizations ||--o{ properties : "organization_id"
     amenities ||--o{ property_amenities : "amenity_id"
     properties ||--o{ property_amenities : "property_id"
@@ -665,7 +682,7 @@ erDiagram
 | `notification_deliveries` | *(no model)* |
 | `organizations` | platform |
 | `password_reset_tokens` | *(no model)* |
-| `payments` | *(no model)* |
+| `payments` | folio |
 | `properties` | catalog |
 | `property_amenities` | *(no model)* |
 | `property_policies` | catalog |
@@ -687,7 +704,7 @@ erDiagram
 | `tax_rules` | catalog |
 | `users` | *(no model)* |
 
-The tables marked *(no model)* have no Eloquent model yet: `billing_events`, `business_date_closures`, `folio_entries`, `folios`, `notification_deliveries`, `password_reset_tokens`, `payments`, `property_amenities`, `reservation_room_nights`, `room_type_amenities`, `sessions`, `settings`, `subscription_invoices`, `subscriptions`, `users`.
+The tables marked *(no model)* have no Eloquent model yet: `billing_events`, `business_date_closures`, `folio_entries`, `folios`, `notification_deliveries`, `password_reset_tokens`, `property_amenities`, `reservation_room_nights`, `room_type_amenities`, `sessions`, `settings`, `subscription_invoices`, `subscriptions`, `users`.
 <!-- END GENERATED -->
 
 ## Notes

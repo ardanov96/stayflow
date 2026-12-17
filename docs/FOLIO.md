@@ -31,7 +31,8 @@ They are the invariant 3 and the invariant 4 of `docs/DOMAIN_MODEL.md` §3:
 | `charge` | raises it (the room, the extras) |
 | `tax` | raises it |
 | `payment` | lowers it |
-| `refund` | lowers it |
+| `deposit` | lowers it (advance payment collected against stay obligations) |
+| `refund` | raises it toward zero (returning previously collected funds to the guest) |
 | `adjustment` | either way (a correction) |
 | `reversal` | lowers it, and points at the entry it reverses |
 
@@ -59,12 +60,25 @@ taken twice.
 - **Locale-aware PDF (ADR-0012)**: rendered via `barryvdh/laravel-dompdf` from `resources/views/pdf/folio/invoice.blade.php` using CSS table layout only (no flexbox, grid, or JS), localized across `en`, `id`, and `zh`, and stored exclusively on the **private** `MediaStorage` disk (`invoices/org-{org}/prop-{prop}/{number}.pdf`). Downloads use signed temporary URLs or authenticated `GET /api/folio/invoices/{id}/pdf`.
 - **Email delivery**: `InvoiceIssuedMail` (queued on `emails`, attaches the private PDF from `MediaStorage` at send time) is dispatched after commit through `NotificationDispatcher` so every attempt is recorded in `notification_deliveries`.
 
-## 7. What is not built yet
+## 7. Staff-recorded payments, deposits, and refund approvals (P2-11)
+
+- **Supported offline tender methods (`PaymentMethod`)**: `cash`, `bank_transfer`, and `offline_card`. Offline card tenders record only the method and an optional POS terminal receipt/approval reference — raw card data fields (`card_number`, `pan`, `cvv`, `cvc`, `expiry`) are explicitly prohibited by request validation (PCI SAQ-A).
+- **Folio rules (`Folio` domain guards)**:
+  - **Regular payments (`kind = payment`)** require an open folio, an open business date, a strictly positive integer amount, and **cannot exceed the folio's current outstanding balance**.
+  - **Advance deposits (`kind = deposit`)** may be collected before check-in (auto-opening the folio from the reservation if not yet open) and cannot bring cumulative net collected funds above `max(reservation_total, total_charges)`.
+  - **Refunds (`kind = refund`)** return money to the guest (positive ledger entry raising balance toward zero), cannot exceed net collected funds on the folio, and — when linked to an `original_payment_id` — cannot exceed the remaining unrefunded balance of that payment/deposit.
+- **Idempotency**: every staff payment, deposit, and refund request is keyed by `(organization_id, idempotency_key)`. Replaying the same payload returns the existing `PaymentDTO` without double-posting; reusing a key with a different payload is refused (`422`).
+- **Refund approvals, RBAC, and mandatory audit**:
+  - Staff with `folio.charge` (e.g. `front_desk`) may submit a **refund request** (`POST /api/folio/reservations/{reservationId}/refund-requests`) recorded as `status = pending_approval` without touching the ledger (`folio.refund.requested`).
+  - Only users holding both `folio.refund` and `payments.refund` (`owner` / `manager`, enforced at both HTTP middleware and service layer via `RoleChecker`) may issue a direct refund (`POST /api/folio/reservations/{reservationId}/refunds`), approve a pending request (`POST /api/folio/payments/{id}/approve`), or reject it (`POST /api/folio/payments/{id}/reject`).
+  - Every payment, deposit, refund request, refund issuance, approval, and rejection writes an entry to `audit_logs` (`folio.payment.recorded`, `folio.deposit.recorded`, `folio.refund.requested`, `folio.refund.issued`, `folio.refund.approved`, `folio.refund.rejected`).
+
+## 8. What is not built yet
 
 - **The night audit** that closes the business dates lands with `P2-13`;
   until then the closure is driven by the service.
 
-## 8. The ledger of a stay (P2-08)
+## 9. The ledger of a stay (P2-08)
 
 The **check-in** opens the ledger of the stay and posts the room charge
 of **every night** of the stay, on the business date of that night. The
@@ -84,7 +98,7 @@ has **begun** cannot be modified: the ledger is not adjusted when the
 stay changes. The night audit (`P2-13`) is the task that opens it
 again.
 
-## 9. Related documents
+## 10. Related documents
 
 - `docs/DOMAIN_MODEL.md` §2 — the entities, §3 — the invariants.
 - `docs/MONEY.md` — the money.

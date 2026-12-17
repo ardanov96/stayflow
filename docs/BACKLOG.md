@@ -774,15 +774,21 @@ Deps: P2-09 · Size: M · Status: done
     - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 740/740 passed / 3350 assertions, including `ErdDocumentTest`, `TenantTableArchTest`, and all `tests/Arch` suites).
 
 ### P2-14 Reports
-Deps: P2-13 · Size: L · Status: in-progress
+Deps: P2-13 · Size: L · Status: done
 - Occupancy, ADR, RevPAR, revenue by source/rate plan, arrivals/departures, in-house, cancellations; CSV export; formulas per `docs/DOMAIN_MODEL.md` §4.
 - Acceptance: results match hand-calculated fixtures; report queries are index-backed (EXPLAIN reviewed in PR).
-  - **Plan (2026-12-17):**
-    - Add backward-compatible composite reporting indexes migration (`2026_11_05_000001_add_reporting_indexes.php`) on `reservations`, `folios`, `folio_entries`, and `reservation_events`; add `'reporting'` to `config/plans.php` `pms.modules`; replace the broken self-dependency placeholder for `Reporting` in `tests/Arch/ModuleBoundariesTest.php` with an explicit rule forbidding sibling Eloquent model and mutating action imports.
-    - Build pure `Reporting/Domain` (`ReportDateRange`, `KpiMetrics`, `KpiCalculator` using integer minor units + `HALF_EVEN` rounding with zero floats, `CsvReportExporter` with CSV formula injection sanitization).
-    - Build read-only `Reporting/Infrastructure/Queries` (`PropertyKpiQuery`, `RevenueBreakdownQuery`, `OperationalListsQuery`), `Reporting/Contracts` DTOs & `ReportingService`, and `ReportingServiceProvider`.
-    - Build `Reporting/Http` endpoints under `/api/reporting/properties/{propertyId}/*` (`kpi`, `revenue`, `arrivals`, `departures`, `in-house`, `cancellations`) supporting JSON and CSV exports behind `permission:reports.read` and `throttle:30,1`.
-    - Add unit, feature, API, and automated `EXPLAIN QUERY PLAN` tests + `docs/REPORTING.md`.
+  - **Closeout (2026-12-17):**
+    - **Deliverables**:
+      - **Schema indexes, plan gating & arch boundary**: additive composite index migration `2026_11_05_000001_add_reporting_indexes.php` on `reservations`, `folios`, `folio_entries`, and `reservation_events`; enabled `'reporting'` under `pms.modules` in `config/plans.php`; replaced the broken P0-10 self-import placeholder in `tests/Arch/ModuleBoundariesTest.php` with an explicit rule forbidding `Reporting` from importing sibling Eloquent models or mutating Application actions (`docs/ARCHITECTURE.md` §3).
+      - **Pure domain (`app/Modules/Reporting/Domain/`)**: `ReportDateRange` (inclusive business-date range up to 366 days via `StayDate`), `KpiMetrics` (integer minor units + basis points + integer-only `occupancyPercent()`), `KpiCalculator` (exact integer `Money` + `BigDecimal` `HALF_EVEN` rounding, zero floats, zero-denominator guards, exact weighted integer allocation `allocateWeighted()`), `CsvReportExporter` (RFC 4180 CSV with spreadsheet formula-injection neutralization preserving pure numeric cells), and domain exceptions.
+      - **Contracts & read-only queries (`app/Modules/Reporting/Contracts/`, `Infrastructure/Queries/`)**: `ReportingService`, immutable report DTOs with `.toArray()` and `.toCsv()`, `ReportingPropertyLookup`, `PropertyKpiQuery`, `RevenueBreakdownQuery` (reconciling `SUM(bySource) === totals === SUM(byRatePlan)`), `OperationalListsQuery` (arrivals, departures, in-house, cancellations with batch enrichment and zero N+1), `DatabaseReportingService`, and `ReportingServiceProvider` registered in `bootstrap/providers.php`.
+      - **HTTP API (`app/Modules/Reporting/Http/`)**: `GET /api/reporting/properties/{propertyId}/{kpi,revenue,arrivals,departures,in-house,cancellations}` behind `['web', 'auth', 'throttle:30,1', 'permission:reports.read']`, returning JSON or sanitized `text/csv` downloads (`?format=csv` or `Accept: text/csv`).
+      - **Documentation**: `docs/REPORTING.md` (formulas per `DOMAIN_MODEL.md` §4, API spec, CSV formula neutralization, and reviewed `EXPLAIN QUERY PLAN` table).
+    - **Acceptance proof**:
+      - **Results match hand-calculated fixtures**: Covered by `tests/Unit/Reporting/KpiCalculatorTest.php` (exact Occupancy bps, ADR, RevPAR with `HALF_EVEN` tie-breaking, zero-denominator guards, weighted allocation, date range bounds, CSV formula-injection neutralization) and `tests/Feature/Reporting/ReportingQueriesTest.php` (2-day multi-room-type, multi-rate-plan, multi-source, OOO-blocked, tax-excluded, room-reversal, cancelled/no-show fixture verifying exact day-by-day and weighted period totals, exact `bySource`/`byRatePlan` reconciliation, arrivals/departures/in-house/cancellations lists, CSV output, and cross-tenant isolation).
+      - **Report queries are index-backed (`EXPLAIN` reviewed)**: Covered by `tests/Feature/Reporting/ReportingQueriesTest.php` (`EXPLAIN QUERY PLAN` automated assertions against all 8 live query builders verifying composite index usage and zero `SCAN` full table scans) and documented in `docs/REPORTING.md` §3.
+      - **RBAC, validation, CSV download & tenancy via HTTP**: Covered by `tests/Feature/Reporting/ReportingApiTest.php` (403 Forbidden for `FrontDesk` and `Housekeeping`, 200 JSON & sanitized `text/csv` downloads for `Revenue`, 422 on inverted/oversized ranges, 404 cross-tenant isolation).
+    - **Verification**: `composer ci` green (Pint clean, PHPStan 0 errors, Pest 769/769 passed / 3694 assertions, including `ErdDocumentTest`, `ModuleBoundariesTest`, `EloquentBoundariesTest`, and `DateFormattingTest`).
 
 ### P2-15 Staff management and activity feed
 Deps: P1-03 · Size: S · Status: done

@@ -130,6 +130,23 @@ erDiagram
         datetime updated_at
         datetime deleted_at
     }
+    housekeeping_tasks {
+        int id PK
+        ref organization_id FK
+        ref property_id FK
+        ref room_unit_id FK
+        string type
+        string status
+        string priority
+        int assigned_to FK
+        date due_on
+        string notes
+        datetime started_at
+        datetime completed_at
+        int created_by FK
+        datetime created_at
+        datetime updated_at
+    }
     inventory_blocks {
         int id PK
         ref organization_id FK
@@ -440,6 +457,23 @@ erDiagram
         datetime created_at
         datetime updated_at
     }
+    room_out_of_order_ranges {
+        int id PK
+        ref organization_id FK
+        ref property_id FK
+        ref room_unit_id FK
+        ref room_type_id FK
+        ref inventory_block_id FK
+        date start_date
+        date end_date
+        string reason
+        string status
+        int created_by FK
+        int released_by FK
+        datetime released_at
+        datetime created_at
+        datetime updated_at
+    }
     room_type_amenities {
         ref room_type_id PK
         ref amenity_id PK
@@ -573,6 +607,11 @@ erDiagram
     organizations ||--o{ guest_identity_documents : "organization_id"
     guests ||--o{ guests : "merged_into_id"
     organizations ||--o{ guests : "organization_id"
+    users ||--o{ housekeeping_tasks : "created_by"
+    users ||--o{ housekeeping_tasks : "assigned_to"
+    room_units ||--o{ housekeeping_tasks : "room_unit_id"
+    properties ||--o{ housekeeping_tasks : "property_id"
+    organizations ||--o{ housekeeping_tasks : "organization_id"
     users ||--o{ inventory_blocks : "created_by"
     room_types ||--o{ inventory_blocks : "room_type_id"
     properties ||--o{ inventory_blocks : "property_id"
@@ -642,6 +681,13 @@ erDiagram
     rate_plans ||--o{ restrictions_days : "rate_plan_id"
     properties ||--o{ restrictions_days : "property_id"
     organizations ||--o{ restrictions_days : "organization_id"
+    users ||--o{ room_out_of_order_ranges : "released_by"
+    users ||--o{ room_out_of_order_ranges : "created_by"
+    inventory_blocks ||--o{ room_out_of_order_ranges : "inventory_block_id"
+    room_types ||--o{ room_out_of_order_ranges : "room_type_id"
+    room_units ||--o{ room_out_of_order_ranges : "room_unit_id"
+    properties ||--o{ room_out_of_order_ranges : "property_id"
+    organizations ||--o{ room_out_of_order_ranges : "organization_id"
     amenities ||--o{ room_type_amenities : "amenity_id"
     room_types ||--o{ room_type_amenities : "room_type_id"
     properties ||--o{ room_types : "property_id"
@@ -671,6 +717,7 @@ erDiagram
 | `folios` | *(no model)* |
 | `guest_identity_documents` | guests |
 | `guests` | guests |
+| `housekeeping_tasks` | housekeeping |
 | `inventory_blocks` | inventory |
 | `inventory_days` | inventory |
 | `inventory_hold_lines` | inventory |
@@ -694,6 +741,7 @@ erDiagram
 | `reservation_rooms` | reservations |
 | `reservations` | reservations |
 | `restrictions_days` | inventory |
+| `room_out_of_order_ranges` | housekeeping |
 | `room_type_amenities` | *(no model)* |
 | `room_types` | catalog |
 | `room_units` | catalog |
